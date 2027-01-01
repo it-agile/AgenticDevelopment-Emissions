@@ -18,8 +18,11 @@
         <h1>Agentic Coding · Emissionsrechner</h1>
         <p class="tagline">CO₂e-Fußabdruck KI-gestützter Softwareentwicklung – abschätzen, reduzieren, kompensieren.</p>
       </div>
+      <a class="brand-logo-link" href="https://www.sustain-agility.org/" target="_blank" rel="noopener noreferrer">
+        <img class="brand-logo" src="assets/sustain-agility.jpg"
+          alt="sustain-agility – Verein für Nachhaltigkeit und Agilität" width="800" height="651" />
+      </a>
     </div>
-
   </header>
 
   <main class="layout">
@@ -350,59 +353,76 @@
   </main>
 
   <footer class="card methodology">
-    <h2>Methodik &amp; Annahmen</h2>
-    <p>
-      Der Rechner schätzt die <strong>Inferenz-Emissionen</strong> von KI-Coding-Agenten:
-      Energie = Token × Energie pro Token × Infrastruktur-Faktoren; Emissionen = Energie × Netzkohlenstoffintensität.
-      Für jeden Token-Typ (Input (ungecacht), Cached Input, Output) werden eine
-      <strong>untere und eine obere Stromverbrauchsgrenze</strong> verwendet; das Ergebnis ist der Bereich
-      zwischen beiden Grenzen, die angezeigte Zahl deren Mitte.
-      Alle Werte sind Größenordnungen mit erheblichen Unsicherheiten (Modellarchitektur, Batching, Hardware,
-      tatsächlicher Strommix, Trainingsanteil). Auch die <strong>Kompensationskosten</strong> werden als Bereich
-      gerechnet: untere Grenze = kleinste Emissionsmenge × kleinster Preis, obere Grenze = größte
-      Emissionsmenge × größter Preis. Die Ergebnisse dienen der Einordnung und Entscheidungsunterstützung,
-      nicht der CO₂-Bilanzierung nach GHG-Protocol.
-    </p>
-    <p class="hint">
-      Die verwendeten Quellen und die Herleitung der Startwerte stehen direkt bei den
-      Annahmen: Das <strong>?</strong>-Icon neben einer Eingabe öffnet ein Popup mit
-      Begründung, Wertebereich und Literaturverweisen.
-      <button type="button" class="linklike" id="references-open">Alle Referenzen</button>
-    </p>
-    <p class="hint">Keine Server-Komponente – die App rechnet vollständig lokal im Browser und lässt sich offline
-      nutzen.</p>
-    <p>
-      Transparenz zur Entstehung dieser Seite: Sie wurde mit KI-Unterstützung entwickelt –
-      mit pi.dev, mit grünem Strom gehosteten DeepSeek sowie Aleph Alpha Kolibri.
-      Dabei wurden ca. 10 kg CO₂e emittiert.
-    </p>
-  </footer>
+    <h2>Über diesen Emissionsrechner</h2>
 
-  <section class="card supporters" aria-labelledby="supporters-heading">
-    <h2 id="supporters-heading">Unterstützer</h2>
-    <p class="hint">Der Rechner wird von
-      <a href="http://sustain-agility.org" target="_blank" rel="noopener noreferrer">sustain-agility</a>
-      bereitgestellt.
-    </p>
-    <ul class="supporters-list">
-      <li>
-        <a href="http://sustain-agility.org" target="_blank" rel="noopener noreferrer">
-          <img class="logo-tall" src="assets/sustain-agility.jpg"
-            alt="sustain-agility – Verein für Nachhaltigkeit und Agilität" width="800" height="651" loading="lazy" />
-        </a>
-      </li>
-      <li>
-        <a href="http://emendare.de" target="_blank" rel="noopener noreferrer">
-          <img src="assets/emendare.png" alt="Emendare" width="1260" height="490" loading="lazy" />
-        </a>
-      </li>
-      <li>
-        <a href="https://www.it-agile.de/" target="_blank" rel="noopener noreferrer">
-          <img src="assets/it-agile.svg" alt="it-agile GmbH" width="319" height="157" loading="lazy" />
-        </a>
-      </li>
-    </ul>
-  </section>
+    <section class="about-section">
+      <h3>Annahmen der Berechnung</h3>
+      <p>
+        Der Rechner schätzt die <strong>Inferenz-Emissionen</strong> von KI-Coding-Agenten:
+        Energie = Token × Energie pro Token × Infrastruktur-Faktoren; Emissionen = Energie × Netzkohlenstoffintensität.
+        Für jeden Token-Typ (Input (ungecacht), Cached Input, Output) werden eine
+        <strong>untere und eine obere Stromverbrauchsgrenze</strong> verwendet; das Ergebnis ist der Bereich
+        zwischen beiden Grenzen, die angezeigte Zahl deren Mitte.
+        Alle Werte sind Größenordnungen mit erheblichen Unsicherheiten (Modellarchitektur, Batching, Hardware,
+        tatsächlicher Strommix, Trainingsanteil). Auch die <strong>Kompensationskosten</strong> werden als Bereich
+        gerechnet: untere Grenze = kleinste Emissionsmenge × kleinster Preis, obere Grenze = größte
+        Emissionsmenge × größter Preis. Die Ergebnisse dienen der Einordnung und Entscheidungsunterstützung,
+        nicht der CO₂-Bilanzierung nach GHG-Protocol.
+      </p>
+      <p class="hint">
+        Die verwendeten Quellen und die Herleitung der Startwerte stehen direkt bei den
+        Annahmen: Das <strong>?</strong>-Icon neben einer Eingabe öffnet ein Popup mit
+        Begründung, Wertebereich und Literaturverweisen.
+        <button type="button" class="linklike" id="references-open">Alle Referenzen</button>
+      </p>
+    </section>
+
+    <section class="about-section">
+      <h3>Browser-App</h3>
+      <p>Keine Server-Komponente – die App rechnet vollständig lokal im Browser und lässt sich offline nutzen.</p>
+    </section>
+
+    <section class="about-section">
+      <h3>KI-Einsatz für die Entwicklung</h3>
+      <p>
+        Transparenz zur Entstehung dieser Seite: Sie wurde mit KI-Unterstützung entwickelt –
+        mit pi.dev, mit grünem Strom gehosteten DeepSeek sowie Aleph Alpha Kolibri.
+        Dabei wurden ca. 10 kg CO₂e emittiert.
+      </p>
+    </section>
+
+    <section class="about-section">
+      <h3>Unterstützung</h3>
+      <p>Eine Reihe von Organisationen hat zu diesem Emissionsrechner beigetragen – durch Erfahrungen, durch Austausch, durch Bereitstellung von Ressourcen.</p>
+      <ul class="supporters-list">
+        <li>
+          <a href="http://emendare.de" target="_blank" rel="noopener noreferrer">
+            <img src="assets/emendare.png" alt="Emendare" width="1260" height="490" />
+          </a>
+        </li>
+        <li>
+          <a href="https://www.fortomorrow.eu" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ForTomorrow.svg" alt="ForTomorrow gGmbH" width="445" height="113" />
+          </a>
+        </li>
+        <li>
+          <a href="https://www.it-agile.de/" target="_blank" rel="noopener noreferrer">
+            <img src="assets/it-agile.svg" alt="it-agile GmbH" width="319" height="157" />
+          </a>
+        </li>
+        <li>
+          <a href="https://www.neuland-bfi.de" target="_blank" rel="noopener noreferrer">
+            <img src="assets/neuland-bfi.webp" alt="Neuland BFI" width="505" height="168" />
+          </a>
+        </li>
+        <li>
+          <a href="https://www.sustain-agility.org/" target="_blank" rel="noopener noreferrer">
+            <img src="assets/sustain-agility.jpg" alt="sustain-agility – Verein für Nachhaltigkeit und Agilität" width="800" height="651" />
+          </a>
+        </li>
+      </ul>
+    </section>
+  </footer>
 
   <nav class="legal-footer" aria-label="Rechtliches">
     <button type="button" class="linklike" id="imprint-open">Impressum</button>
