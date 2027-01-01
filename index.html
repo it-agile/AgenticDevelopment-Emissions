@@ -5,8 +5,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description"
-    content="Emissionsrechner für Agentic Coding – CO₂e-Fußabdruck von KI-gestützter Softwareentwicklung abschätzen, reduzieren und kompensieren." />
-  <title>Agentic Coding – Emissionsrechner</title>
+    content="Emissionsrechner für Agentic Development – CO₂e-Fußabdruck von KI-gestützter Softwareentwicklung abschätzen, reduzieren und kompensieren." />
+  <title>Agentic Development – Emissionsrechner</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 
@@ -15,7 +15,7 @@
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">◐</span>
       <div>
-        <h1>Agentic Coding · Emissionsrechner</h1>
+        <h1>Agentic Development · Emissionsrechner</h1>
         <p class="tagline">CO₂e-Fußabdruck KI-gestützter Softwareentwicklung – abschätzen, reduzieren, kompensieren.</p>
       </div>
     </div>
@@ -35,7 +35,8 @@
               <optgroup label="Modellklasse">
                 <option value="0.15">Klein – Llama 3.2 3B, Qwen2.5-Coder-7B, Mistral 7B</option>
                 <option value="0.7">Mittel – Llama 3.3 70B, Qwen2.5-Coder-32B, Codestral 22B, DeepSeek-V3</option>
-                <option value="3.0">Groß – GPT-4o, Claude Sonnet, Gemini Pro, Llama 4 Maverick, DeepSeek-R1, DeepSeek-V4</option>
+                <option value="3.0">Groß – GPT-4o, Claude Sonnet, Gemini Pro, Llama 4 Maverick, DeepSeek-R1, DeepSeek-V4
+                </option>
                 <option value="4.5" selected>Frontier / großes MoE – GPT-5, Claude Opus, Gemini Ultra, Llama 4 Behemoth
                 </option>
               </optgroup>
@@ -354,7 +355,7 @@
     <section class="about-section">
       <h3>Annahmen der Berechnung</h3>
       <p>
-        Der Rechner schätzt die <strong>Inferenz-Emissionen</strong> von KI-Coding-Agenten:
+        Der Rechner schätzt die <strong>Inferenz-Emissionen</strong> von KI-Agenten:
         Energie = Token × Energie pro Token × Infrastruktur-Faktoren; Emissionen = Energie × Netzkohlenstoffintensität.
         Für jeden Token-Typ (Input (ungecacht), Cached Input, Output) werden eine
         <strong>untere und eine obere Stromverbrauchsgrenze</strong> verwendet; das Ergebnis ist der Bereich
@@ -362,8 +363,7 @@
         Alle Werte sind Größenordnungen mit erheblichen Unsicherheiten (Modellarchitektur, Batching, Hardware,
         tatsächlicher Strommix, Trainingsanteil). Auch die <strong>Kompensationskosten</strong> werden als Bereich
         gerechnet: untere Grenze = kleinste Emissionsmenge × kleinster Preis, obere Grenze = größte
-        Emissionsmenge × größter Preis. Die Ergebnisse dienen der Einordnung und Entscheidungsunterstützung,
-        nicht der CO₂-Bilanzierung nach GHG-Protocol.
+        Emissionsmenge × größter Preis.
       </p>
       <p class="hint">
         Die verwendeten Quellen und die Herleitung der Startwerte stehen direkt bei den
@@ -389,7 +389,8 @@
 
     <section class="about-section">
       <h3>Unterstützung</h3>
-      <p>Eine Reihe von Organisationen hat zu diesem Emissionsrechner beigetragen – durch Erfahrungen, durch Austausch, durch Bereitstellung von Ressourcen.</p>
+      <p>Eine Reihe von Organisationen hat zu diesem Emissionsrechner beigetragen – durch Erfahrungen, durch Austausch,
+        durch Bereitstellung von Ressourcen.</p>
       <ul class="supporters-list">
         <li>
           <a href="http://emendare.de" target="_blank" rel="noopener noreferrer">
@@ -413,7 +414,8 @@
         </li>
         <li>
           <a href="https://www.sustain-agility.org/" target="_blank" rel="noopener noreferrer">
-            <img src="assets/sustain-agility.jpg" alt="sustain-agility – Verein für Nachhaltigkeit und Agilität" width="800" height="651" />
+            <img src="assets/sustain-agility.jpg" alt="sustain-agility – Verein für Nachhaltigkeit und Agilität"
+              width="800" height="651" />
           </a>
         </li>
       </ul>

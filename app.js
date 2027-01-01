@@ -68,7 +68,12 @@
       key: "afforestation",
       name: "Bäume pflanzen (Aufforstung)",
       providers: [
-        { label: "ForTomorrow gGmbH", url: "https://www.fortomorrow.eu/de/klima-abo/" },
+        {
+          label: "ForTomorrow gGmbH",
+          url: "https://www.fortomorrow.eu/de/klima-abo/",
+          summary: "Gemeinnütziger Klimaschutz-Anbieter aus Berlin – pflanzt klimaresistente Mischwälder in Deutschland.",
+          numbers: "Aufforstung: 42,86 €/t (öffentlicher Festpreis, Spende/Abo).",
+        },
       ],
       price: 42.86,
       priceMin: 42.86,
@@ -79,7 +84,12 @@
       key: "eu-allowances",
       name: "Emissionsrechte stilllegen (EU-ETS)",
       providers: [
-        { label: "ForTomorrow gGmbH", url: "https://www.fortomorrow.eu/klimaschutz/" },
+        {
+          label: "ForTomorrow gGmbH",
+          url: "https://www.fortomorrow.eu/klimaschutz/",
+          summary: "Gemeinnütziger Klimaschutz-Anbieter – kauft EU-Emissionsrechte und löscht sie dauerhaft.",
+          numbers: "EU-ETS: 119 €/t (Festpreis, enthält Aufschlag auf den EUA-Marktpreis).",
+        },
       ],
       price: 119.0,
       priceMin: 119.0,
@@ -90,9 +100,24 @@
       key: "biochar",
       name: "Pflanzenverkohlung (Biochar)",
       providers: [
-        { label: "Novocarbo", url: "https://novocarbo.com/carbon-removal/" },
-        { label: "Carbonfuture", url: "https://www.carbonfuture.earth/" },
-        { label: "Circular Carbon", url: "https://circular-carbon.com/co2-zertifikate/" },
+        {
+          label: "Novocarbo",
+          url: "https://novocarbo.com/carbon-removal/",
+          summary: "Anbieter von Pflanzenkohle (Biochar) aus Restbiomasse.",
+          numbers: "Biochar-Marktpreis ≈ 125 €/t (Mittelwert der Spanne 100–200 €/t).",
+        },
+        {
+          label: "Carbonfuture",
+          url: "https://www.carbonfuture.earth/",
+          summary: "Marktplatz für zertifizierte Pflanzenkohle-Senken.",
+          numbers: "Biochar-Marktpreis ≈ 125 €/t (Spanne 100–200 €/t).",
+        },
+        {
+          label: "Circular Carbon",
+          url: "https://circular-carbon.com/co2-zertifikate/",
+          summary: "Anbieter von Pflanzenkohle-Zertifikaten.",
+          numbers: "Biochar-Marktpreis ≈ 125 €/t (Spanne 100–200 €/t).",
+        },
       ],
       price: 125.0,
       priceMin: 100.0,
@@ -190,18 +215,26 @@
         {
           label: "Anthropic: Prompt Caching – Cache-Write kostet 1,25 × des Input-Preises",
           url: "https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching",
+          summary: "Dokumentation der Prompt-Caching-Preise von Anthropic. Cache-Write (neuer Kontext wird verarbeitet und gespeichert) kostet einen Aufschlag auf den Input-Preis.",
+          numbers: "Cache-Write = 1,25 × Input-Preis (Preisliste Prompt Caching) – untere Grenze des Faktors 1,0–2,5 für ungecachten Input.",
         },
         {
           label: "OpenAI: Prompt Caching – Cache-Write-Zuschlag bis zu 2,5 ×",
           url: "https://platform.openai.com/docs/guides/prompt-caching",
+          summary: "Dokumentation der Prompt-Caching-Preise von OpenAI.",
+          numbers: "Cache-Write-Zuschlag bis zu 2,5 × (Prompt-Caching-Guide) – obere Grenze des Faktors 1,0–2,5.",
         },
         {
           label: "Kaplan et al. (2020): Scaling Laws for Neural Language Models – Rechenaufwand ≈ 2 × Parameter pro Token (Prefill)",
           url: "https://arxiv.org/abs/2001.08361",
+          summary: "Begründet die Scaling Laws für Sprachmodelle und liefert die Standard-Abschätzung des Rechenaufwands pro Token.",
+          numbers: "FLOPs ≈ 2 × Parameterzahl pro Token (Prefill und Decode) – Kaplan et al. (2020), Abschnitt 2.1, Gl. 2.2 & Tabelle 1, S. 6; Grundlage des Annahme-Sets C.",
         },
         {
           label: "Luccioni, Jernite & Strubell (2024): Power Hungry Processing – Energie pro Inferenz-Aufgabe nach Modellklasse",
           url: "https://arxiv.org/abs/2311.16863",
+          summary: "Eine der ersten empirischen Studien zur Energie von LLM-Inferenz – misst Energie und Emissionen pro Inferenz-Aufgabe für verschiedene Modellgrößen.",
+          numbers: "Basis der kWh/Mio.-Token-Klassenwerte (Klein 0,15 · Mittel 0,7 · Groß 3,0 · Frontier 4,5) – Luccioni et al. (2024), Abschnitt 4.1 & Tabelle 2, S. 5–6 (Energie pro 1.000 Inferenzen je Aufgabe).",
         },
       ],
     },
@@ -214,14 +247,20 @@
         {
           label: "Anthropic: Prompt Caching – Cache-Read kostet 0,1 × des Input-Preises (teils 0,025–0,05 ×)",
           url: "https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching",
+          summary: "Dokumentation der Prompt-Caching-Preise von Anthropic.",
+          numbers: "Cache-Read = 0,1 × Input-Preis (teils 0,025–0,05 ×) – Basis des Faktors 0,05–0,25 für gecachten Input.",
         },
         {
           label: "OpenAI: Prompt Caching – gecachter Input bis zu 95 % günstiger (≈ 0,05 ×)",
           url: "https://platform.openai.com/docs/guides/prompt-caching",
+          summary: "Dokumentation der Prompt-Caching-Preise von OpenAI.",
+          numbers: "Cache-Read bis ≈ 0,05 × (95 % Rabatt auf den Input-Preis) – untere Grenze des Faktors 0,05–0,25.",
         },
         {
           label: "Energy Considerations of LLM Inference (2025) – Prefill-Aufwand bei Kontext-Wiederverwendung",
           url: "https://arxiv.org/abs/2504.17674",
+          summary: "Untersucht die Energie von LLM-Inferenz und zeigt, dass reine FLOPs-Schätzungen die reale Energie unterschätzen.",
+          numbers: "Der Prefill-Aufwand entfällt bei Kontext-Wiederverwendung weitgehend – arXiv:2504.17674, Abschnitt 3, S. 3.",
         },
       ],
     },
@@ -234,14 +273,20 @@
         {
           label: "Energy Considerations of LLM Inference (2025) – Decode energieintensiver als Prefill; FLOPs-Schätzungen unterschätzen die reale Energie",
           url: "https://arxiv.org/abs/2504.17674",
+          summary: "Untersucht die Energie von Prefill und Decode in der LLM-Inferenz.",
+          numbers: "Decode ist energieintensiver als Prefill – arXiv:2504.17674, Abschnitt 3, S. 3.",
         },
         {
           label: "Energy Scaling of LLM Inference Across Context Lengths (2026) – Energie der Decode-Phase",
           url: "https://arxiv.org/abs/2608.25096",
+          summary: "Misst die Energie der Decode-Phase über verschiedene Kontextlängen und Aufmerksamkeits-Architekturen.",
+          numbers: "Energie der Decode-Phase – arXiv:2608.25096, Abstract (S. 1) & Abschnitt 4, S. 3–5.",
         },
         {
           label: "API-Preise als Proxy für das Input/Output-Verhältnis (Output ≈ 4–5 × Input): OpenAI- und Anthropic-Preislisten",
           url: "https://platform.openai.com/docs/pricing",
+          summary: "Öffentliche Preislisten dienen als indirekter Hinweis auf das Energieverhältnis von Output zu Input (Preis-Proxy, kein Messwert).",
+          numbers: "Output ≈ 4–5 × Input (OpenAI GPT-4o-Klasse ≈ 4×, Anthropic Claude ≈ 5×) – Basis des Output-Faktors 2–5 ×.",
         },
       ],
     },
@@ -259,10 +304,12 @@
         {
           label: "pi – Token-Verbrauch und Kosten pro Session im Footer und in /session",
           url: "https://pi.dev/docs",
+          summary: "Coding-Harness; zeigt Token-Verbrauch und Kosten pro Session direkt an.",
         },
         {
           label: "Claude Code – /cost zeigt Kosten und Token-Verbrauch der Session",
           url: "https://docs.claude.com/en/docs/claude-code/costs",
+          summary: "Coding-Harness; /cost zeigt Kosten und Token-Verbrauch der Session.",
         },
         { group: "Plugins & Dashboards für Coding-Harnesses" },
         {
@@ -270,51 +317,62 @@
             "Token & CO₂ Dashboard (neuland) – selbst gehostetes Dashboard für Claude Code, " +
             "GitHub Copilot und OpenCode, inkl. CO₂-Schätzung",
           url: "https://tokendashboard.neuland-bfi.de/",
+          summary: "Selbst gehostetes Dashboard für Claude Code, GitHub Copilot und OpenCode – inklusive CO₂-Schätzung.",
         },
         {
           label:
             "ccusage – wertet lokale Logs von Claude Code, Codex, Copilot, OpenCode und " +
             "Gemini CLI aus (Token und Kosten je Tag, Session, Projekt)",
           url: "https://github.com/ccusage/ccusage",
+          summary: "CLI, wertet lokale Logs mehrerer Coding-Harnesses aus (Token und Kosten je Tag, Session, Projekt).",
         },
         {
           label:
             "pi-usage-dashboard (@po.dev/pi-usage-dashboard) – lokales Token- und " +
             "Kosten-Dashboard für pi-Sessions",
           url: "https://www.npmjs.com/package/@po.dev/pi-usage-dashboard",
+          summary: "Lokales Token- und Kosten-Dashboard für pi-Sessions.",
         },
         { group: "Standards, Gateways & Anbieter-Dashboards" },
         {
           label: "OpenTelemetry GenAI Semantic Conventions – Standard-Attribute für Token-Nutzung (gen_ai.usage.*)",
           url: "https://opentelemetry.io/docs/specs/semconv/gen-ai/",
+          summary: "Standard-Attribute für Token-Nutzung (gen_ai.usage.*) in LLM-Apps.",
         },
         {
           label: "Langfuse – Open-Source-LLM-Observability mit Token- und Kostenauswertung",
           url: "https://langfuse.com/docs",
+          summary: "Open-Source-LLM-Observability mit Token- und Kostenauswertung.",
         },
         {
           label: "LiteLLM – Proxy mit Usage-/Spend-Tracking über viele Anbieter hinweg",
           url: "https://docs.litellm.ai/docs/proxy/cost_tracking",
+          summary: "Proxy mit Usage-/Spend-Tracking über viele Anbieter.",
         },
         {
           label: "OpenLLMetry (Traceloop) – OpenTelemetry-Instrumentierung für LLM-Apps",
           url: "https://github.com/traceloop/openllmetry",
+          summary: "OpenTelemetry-Instrumentierung für LLM-Apps.",
         },
         {
           label: "Helicone – Logging und Auswertung von LLM-Anfragen",
           url: "https://docs.helicone.ai/",
+          summary: "Logging und Auswertung von LLM-Anfragen.",
         },
         {
           label: "GitHub Copilot Metrics API – aggregierte Nutzungsdaten für Copilot",
           url: "https://docs.github.com/en/rest/copilot/copilot-metrics",
+          summary: "Aggregierte Nutzungsdaten für GitHub Copilot.",
         },
         {
           label: "OpenAI Usage Dashboard – Token-Verbrauch je Projekt und Zeitraum",
           url: "https://platform.openai.com/usage",
+          summary: "Token-Verbrauch je Projekt und Zeitraum.",
         },
         {
           label: "Anthropic Console – Usage- und Cost-Reporting",
           url: "https://console.anthropic.com/",
+          summary: "Usage- und Cost-Reporting von Anthropic.",
         },
       ],
     },
@@ -330,26 +388,38 @@
         {
           label: "Luccioni, Jernite & Strubell (2024): Power Hungry Processing – Energie pro Inferenz-Aufgabe nach Modellklasse",
           url: "https://arxiv.org/abs/2311.16863",
+          summary: "Eine der ersten empirischen Studien zur Energie von LLM-Inferenz – misst Energie und Emissionen pro Inferenz-Aufgabe für verschiedene Modellgrößen.",
+          numbers: "Basis der kWh/Mio.-Token-Klassenwerte – Luccioni et al. (2024), Abschnitt 4.1 & Tabelle 2, S. 5–6.",
         },
         {
           label: "Jegham et al. (2025): How Hungry is AI? – Prompt-Level-Benchmark (Querprüfung: GPT-4o ≈ 0,42 Wh pro Kurzanfrage; Infrastruktur-Effekte bei DeepSeek)",
           url: "https://arxiv.org/abs/2505.09598",
+          summary: "Infrastruktur-bewusster Prompt-Level-Benchmark von 30 LLMs: Energie, Wasser und CO₂ pro Anfrage (drei Promptgrößen).",
+          numbers: "GPT-4o ≈ 0,42 Wh pro Kurzanfrage – Tabelle 4, S. 8; Abgleich mit Sam Altmans 0,34 Wh – Abschnitt 5.3, S. 10; DeepSeek-R1/V3 auf eigenen Servern ≈ 70 % intensiver als auf Azure – Abschnitt 5.1, S. 8.",
         },
         {
           label: "Simon P. Couch (2026): Electricity use of AI coding agents – Querprüfung Coding-Agenten (Claude-Code-Session ≈ 41 Wh, Tag ≈ 1.300 Wh)",
           url: "https://simonpcouch.com/blog/2026-01-20-cc-impact/",
+          summary: "Rechnet die Energie von Claude-Code-Sessions auf Token-Basis hoch (aus Epoch-AI- und Anthropic-Preisdaten).",
+          numbers: "≈ 0,39 kWh/Mio. Input · ≈ 1,95 kWh/Mio. Output · ≈ 0,039 kWh/Mio. Cached Input · ≈ 0,49 kWh/Mio. Cache-Write – Abschnitt „Estimating electricity per token“; Session ≈ 41 Wh, Tag ≈ 1.300 Wh – Abschnitt „My Claude Code data“.",
         },
         {
           label: "Zeke Hausfather (2026): The real energy use of agentic AI – Messung von Claude Code (≈ 600× Median-Query; 96 % Cache-Reads)",
           url: "https://www.theclimatebrink.com/p/the-real-energy-use-of-agentic-ai",
+          summary: "Misst 8 Wochen eigene Claude-Code-Nutzung (3,2 Mrd. Token) und rechnet die Energie mit drei Methoden nach.",
+          numbers: "≈ 600× eine Median-Chat-Anfrage; 96 % Cache-Reads; Session ≈ 0,6 kWh · Tag ≈ 3,0 kWh · Jahr ≈ 1,1 MWh ≈ 370 kg CO₂e – Abschnitt „Measuring my own footprint“.",
         },
         {
           label: "Kaplan et al. (2020): Scaling Laws for Neural Language Models – Rechenaufwand ≈ 2 × Parameter pro Token",
           url: "https://arxiv.org/abs/2001.08361",
+          summary: "Begründet die Scaling Laws für Sprachmodelle.",
+          numbers: "FLOPs ≈ 2 × Parameterzahl pro Token – Kaplan et al. (2020), Abschnitt 2.1, Gl. 2.2 & Tabelle 1, S. 6.",
         },
         {
           label: "Energy Considerations of LLM Inference (2025) – Prefill- und Decode-Energie",
           url: "https://arxiv.org/abs/2504.17674",
+          summary: "Untersucht die Energie von Prefill und Decode in der LLM-Inferenz.",
+          numbers: "Decode energieintensiver als Prefill; FLOPs-Schätzungen unterschätzen die reale Energie – arXiv:2504.17674, Abschnitt 3, S. 3.",
         },
       ],
     },
@@ -365,14 +435,20 @@
         {
           label: "Google: Data centers – Efficiency (PUE ≈ 1,1)",
           url: "https://www.google.com/about/datacenters/efficiency/",
+          summary: "Angaben zur Effizienz der Google-Rechenzentren.",
+          numbers: "PUE ≈ 1,1 – untere Grenze des PUE-Reglers (hyperscaler-typisch).",
         },
         {
           label: "Uptime Institute: Global Data Center Survey – durchschnittlicher PUE ≈ 1,5–1,6",
           url: "https://uptimeinstitute.com/resources/research-and-reports/uptime-institute-global-data-center-survey-results",
+          summary: "Jährliche Umfrage zur Effizienz von Rechenzentren weltweit.",
+          numbers: "Durchschnittlicher PUE ≈ 1,5–1,6 – Begründung für die obere Grenze des Reglers (2,0).",
         },
         {
           label: "IEA: Data Centres and Data Transmission Networks – Energiebedarf und Effizienz",
           url: "https://www.iea.org/energy-system/buildings/data-centres-and-data-transmission-networks",
+          summary: "Überblick zu Energiebedarf und Effizienz von Rechenzentren.",
+          numbers: "Einordnung des PUE-Standardwerts 1,2 (typisch für moderne Cloud-Anbieter).",
         },
       ],
     },
@@ -389,14 +465,20 @@
         {
           label: "Patterson et al. (2022): The Carbon Footprint of Machine Learning Training Will Plateau, Then Shrink – Training als kleiner Anteil bei häufig genutzten Modellen",
           url: "https://arxiv.org/abs/2104.10350",
+          summary: "Analysiert den CO₂-Fußabdruck des ML-Trainings und dessen Anteil am Lebenszyklus.",
+          numbers: "Training ≈ 10–15 % – Patterson et al. (2022), Abschnitt 2, S. 2 (Split 10 % Training / 90 % Serving; NVIDIA: 80–90 % Inferenz).",
         },
         {
           label: "Luccioni, Jernite & Strubell (2024): Power Hungry Processing – Inferenz dominiert den Betrieb",
           url: "https://arxiv.org/abs/2311.16863",
+          summary: "Empirische Studie zur Energie von LLM-Inferenz.",
+          numbers: "Inferenz dominiert den Betrieb – Luccioni et al. (2024), Einleitung.",
         },
         {
           label: "Gupta et al. (2021): Chasing Carbon – embodied Carbon kann 20–50 % der Gesamtemissionen ausmachen",
           url: "https://arxiv.org/abs/2011.02839",
+          summary: "Untersucht den CO₂-Fußabdruck von Computing inkl. Hardware-Herstellung (embodied Carbon).",
+          numbers: "Embodied Carbon – Gupta et al. (2021), Einleitung (Beitrag 1), S. 2: Hardware-Herstellung stieg von 49 % (iPhone 3GS) auf 86 % (iPhone 11) des Lebenszyklus-Carbons; die App setzt hier konservativ ≈ 15 % an.",,
         },
       ],
     },
@@ -413,18 +495,26 @@
         {
           label: "Ember: Yearly Electricity Data – Kohlenstoffintensität der Stromnetze nach Land",
           url: "https://ember-energy.org/data/yearly-electricity-data/",
+          summary: "Jährliche Daten zur Stromerzeugung und Kohlenstoffintensität nach Land.",
+          numbers: "Kohlenstoffintensität der Stromnetze nach Land – Basis der Regionswerte (z. B. Deutschland ≈ 380, China ≈ 580 g CO₂e/kWh).",
         },
         {
           label: "IEA: Electricity data & statistics – Stromerzeugung und Emissionsfaktoren",
           url: "https://www.iea.org/data-and-statistics",
+          summary: "Statistiken zu Stromerzeugung und Emissionsfaktoren.",
+          numbers: "Emissionsfaktoren der Regionen.",
         },
         {
           label: "Umweltbundesamt: CO₂-Rechner – Strommix Deutschland",
           url: "https://uba.co2-rechner.de/",
+          summary: "CO₂-Rechner des Umweltbundesamts.",
+          numbers: "Strommix Deutschland ≈ 380 g CO₂e/kWh.",
         },
         {
           label: "Our World in Data: Carbon intensity of electricity (Auswertung auf Basis Ember-Daten)",
           url: "https://ourworldindata.org/grapher/carbon-intensity-electricity",
+          summary: "Aufbereitung der Ember-Daten als interaktives Diagramm.",
+          numbers: "Carbon intensity of electricity (Auswertung auf Basis der Ember-Daten).",
         },
       ],
     },
@@ -883,20 +973,64 @@
     "messung",
   ];
 
+  // Rendert einen Quellen-Eintrag als <li>. Einträge mit `summary` werden
+  // aufklappbar (Accordion): Zusammenfassung + übernommene Zahlen.
+  function renderSourceItem(src) {
+    if (src.group) {
+      return '<li class="src-group">' + src.group + "</li>";
+    }
+    const link =
+      '<a href="' +
+      src.url +
+      '" target="_blank" rel="noopener noreferrer">' +
+      src.label +
+      "</a>";
+    if (!src.summary) {
+      return "<li>" + link + "</li>";
+    }
+    const numbers = src.numbers
+      ? '<p class="src-item-tag">Übernommene Zahlen</p><p>' + src.numbers + "</p>"
+      : "";
+    return (
+      '<li class="src-item">' +
+      '<div class="src-item-head">' +
+      '<button type="button" class="src-toggle" aria-expanded="false" aria-label="Details zu dieser Quelle ein-/ausklappen">▸</button>' +
+      link +
+      "</div>" +
+      '<div class="src-item-body" hidden>' +
+      '<p class="src-item-tag">Zusammenfassung</p><p>' +
+      src.summary +
+      "</p>" +
+      numbers +
+      "</div>" +
+      "</li>"
+    );
+  }
+
+  // Accordion: maximal ein aufgeklappter Eintrag pro Liste.
+  function setSourceItemOpen(item, open) {
+    const toggle = item.querySelector(".src-toggle");
+    const body = item.querySelector(".src-item-body");
+    item.classList.toggle("open", open);
+    if (toggle) toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (body) body.hidden = !open;
+  }
+
+  function handleSourceListClick(listEl, e) {
+    const toggle = e.target.closest(".src-toggle");
+    if (!toggle) return;
+    const item = toggle.closest(".src-item");
+    if (!item) return;
+    const willOpen = toggle.getAttribute("aria-expanded") !== "true";
+    listEl.querySelectorAll(".src-item.open").forEach((i) => setSourceItemOpen(i, false));
+    if (willOpen) setSourceItemOpen(item, true);
+  }
+
   // Kompensationsvarianten als eigene Gruppe (aus OFFSET_METHODS,
   // spec/kompensation.md) – bleibt automatisch aktuell.
   function compensationReferences() {
     return OFFSET_METHODS.map((m) => {
-      const links = m.providers
-        .map(
-          (p) =>
-            '<li><a href="' +
-            p.url +
-            '" target="_blank" rel="noopener noreferrer">' +
-            p.label +
-            "</a></li>"
-        )
-        .join("");
+      const links = m.providers.map(renderSourceItem).join("");
       return '<li class="src-group">' + m.name + "</li>" + links;
     }).join("");
   }
@@ -910,17 +1044,7 @@
         .filter((k) => TOKEN_SOURCES[k] && Array.isArray(TOKEN_SOURCES[k].sources))
         .map((k) => {
           const data = TOKEN_SOURCES[k];
-          const items = data.sources
-            .map((src) =>
-              src.group
-                ? '<li class="src-group">' + src.group + "</li>"
-                : '<li><a href="' +
-                  src.url +
-                  '" target="_blank" rel="noopener noreferrer">' +
-                  src.label +
-                  "</a></li>"
-            )
-            .join("");
+          const items = data.sources.map(renderSourceItem).join("");
           return '<li class="ref-group-title">' + data.title + "</li>" + items;
         })
         .join("") +
@@ -961,21 +1085,7 @@
       el.srcFactor.textContent = data.intro || "";
       el.srcFactor.hidden = !data.intro;
     }
-    el.srcList.innerHTML = data.sources
-      .map((src) => {
-        // Zwischenüberschrift innerhalb der Liste
-        if (src.group) {
-          return '<li class="src-group">' + src.group + "</li>";
-        }
-        return (
-          '<li><a href="' +
-          src.url +
-          '" target="_blank" rel="noopener noreferrer">' +
-          src.label +
-          "</a></li>"
-        );
-      })
-      .join("");
+    el.srcList.innerHTML = data.sources.map(renderSourceItem).join("");
 
     if (typeof el.srcDialog.showModal === "function") {
       el.srcDialog.showModal();
@@ -1037,6 +1147,10 @@
     el.referencesDialog.addEventListener("click", (e) => {
       if (e.target === el.referencesDialog) hideDialog(el.referencesDialog);
     });
+
+    // Accordion der Quellen-Einträge (max. ein offener pro Liste)
+    el.srcList.addEventListener("click", (e) => handleSourceListClick(el.srcList, e));
+    el.referencesList.addEventListener("click", (e) => handleSourceListClick(el.referencesList, e));
 
     // Impressum & Datenschutz: im Popup, damit keine externen Verweise nötig sind
     [

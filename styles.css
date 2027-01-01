@@ -493,6 +493,56 @@ select:focus-visible {
   color: var(--text);
 }
 
+/* Aufklappbarer Quellen-Eintrag (Accordion) */
+.src-item {
+  list-style: none;
+}
+
+.src-item-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.src-toggle {
+  flex: 0 0 auto;
+  border: none;
+  background: none;
+  padding: 0;
+  margin-top: 0.1rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.src-item.open > .src-item-head .src-toggle {
+  transform: rotate(90deg);
+  color: var(--primary-strong);
+}
+
+.src-item-body {
+  margin: 0.35rem 0 0.1rem;
+  padding: 0 0 0 1.05rem;
+  border-left: 2px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.src-item-body p {
+  margin: 0.25rem 0;
+}
+
+.src-item-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  margin-top: 0.4rem;
+}
+
 .src-dialog .hint {
   margin-top: 0.8rem;
 }
