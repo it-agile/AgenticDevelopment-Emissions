@@ -87,18 +87,6 @@ body {
   font-size: 0.85rem;
 }
 
-.brand-logo-link {
-  margin-left: auto;
-  display: block;
-  line-height: 0;
-}
-
-.brand-logo {
-  height: 5.5rem;
-  width: auto;
-  display: block;
-}
-
 /* ---------- Layout ---------- */
 .layout {
   max-width: var(--maxw);
