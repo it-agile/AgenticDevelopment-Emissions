@@ -1,0 +1,1146 @@
+/* ==========================================================================
+   Agentic Coding – Emissionsrechner
+   Rechnet vollständig lokal im Browser. Keine Abhängigkeiten.
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------------
+   * Referenzen & Konstanten
+   * ------------------------------------------------------------------ */
+  const $ = (id) => document.getElementById(id);
+
+  const el = {
+    tokens: $("tokens"),
+    period: $("period"),
+    tokenCost: $("token-cost"),
+    tokenCostApply: $("token-cost-apply"),
+    costDialog: $("cost-dialog"),
+    costOpen: $("token-cost-open"),
+    costClose: $("cost-close"),
+    costPeriod: $("cost-period"),
+    tokensInCache: $("tokens-cache"),
+    tokensOut: $("tokens-out"),
+    workdays: $("workdays"),
+    model: $("model"),
+    customKwh: $("custom-kwh"),
+    customModelField: $("custom-model-field"),
+    region: $("region"),
+    pueRange: $("pue-range"),
+    pueValue: $("pue-value"),
+    regionTrain: $("region-train"),
+    infraShare: $("infra-share"),
+    infraShareValue: $("infra-share-value"),
+    offsetOptions: $("offset-options"),
+    srcDialog: $("src-dialog"),
+    srcTitle: $("src-title"),
+    srcFactor: $("src-factor"),
+    srcRef: $("src-ref"),
+    srcList: $("src-list"),
+    srcNote: $("src-note"),
+    srcClose: $("src-close"),
+    referencesOpen: $("references-open"),
+    referencesDialog: $("references-dialog"),
+    referencesClose: $("references-close"),
+    referencesList: $("references-list"),
+    imprintOpen: $("imprint-open"),
+    imprintDialog: $("imprint-dialog"),
+    imprintClose: $("imprint-close"),
+    privacyOpen: $("privacy-open"),
+    privacyDialog: $("privacy-dialog"),
+    privacyClose: $("privacy-close"),
+  };
+
+  // Vergleichswerte (kg CO₂e je Einheit) – übliche Größenordnungen
+  const EQUIV = {
+    carKm: 0.166,       // Benziner-Pkw, kg CO₂e/km
+    flightKm: 0.25,     // Kurz-/Mittelstrecke inkl. Klimawirkung, kg CO₂e/Pkm
+    laptop: 330,        // kg CO₂e pro Laptop (Herstellung inkl. Lieferkette)
+    phoneCharge: 0.008, // kg CO₂e pro Smartphone-Ladung
+    burger: 3.0,        // kg CO₂e pro Rindfleisch-Burger
+    streamHour: 0.055,  // kg CO₂e pro Stunde Videostreaming
+  };
+
+  // Kompensationsvarianten aus spec/kompensation.md (Stand Dezember 2026)
+  const OFFSET_METHODS = [
+    {
+      key: "afforestation",
+      name: "Bäume pflanzen (Aufforstung)",
+      providers: [
+        { label: "ForTomorrow gGmbH", url: "https://www.fortomorrow.eu/de/klima-abo/" },
+      ],
+      price: 42.86,
+      priceMin: 42.86,
+      priceMax: 42.86,
+      note: "Klimaresistente Mischwälder in Deutschland – CO₂-Bindung über Jahrzehnte.",
+    },
+    {
+      key: "eu-allowances",
+      name: "Emissionsrechte stilllegen (EU-ETS)",
+      providers: [
+        { label: "ForTomorrow gGmbH", url: "https://www.fortomorrow.eu/klimaschutz/" },
+      ],
+      price: 119.0,
+      priceMin: 119.0,
+      priceMax: 119.0,
+      note: "EU-Emissionsrechte werden gekauft und dauerhaft gelöscht – sofortige, EU-weit verifizierte Wirkung.",
+    },
+    {
+      key: "biochar",
+      name: "Pflanzenverkohlung (Biochar)",
+      providers: [
+        { label: "Novocarbo", url: "https://novocarbo.com/carbon-removal/" },
+        { label: "Carbonfuture", url: "https://www.carbonfuture.earth/" },
+        { label: "Circular Carbon", url: "https://circular-carbon.com/co2-zertifikate/" },
+      ],
+      price: 125.0,
+      priceMin: 100.0,
+      priceMax: 200.0,
+      note: "Pflanzenkohle bindet CO₂ dauerhaft (Jahrhunderte). Marktmittelwert; Buchung B2B auf Anfrage.",
+    },
+  ];
+
+  const DEFAULT_OFFSET_KEY = "eu-allowances";
+
+  // Stromverbrauch-Grenzen je Token-Typ (Faktoren aus
+  // spec/emissionen-pro-mio-token.md, Abschnitt 3.1) – bezogen auf den
+  // Stromverbrauch pro Mio. Input-Token im Prefill (Modellklasse).
+  const TOKEN_KWH_BOUNDS = [
+    { energyKey: "in", minId: "kwh-in-min", maxId: "kwh-in-max", factorMin: 1.0, factorMax: 2.5 },
+    {
+      energyKey: "inCache",
+      minId: "kwh-in-cache-min",
+      maxId: "kwh-in-cache-max",
+      factorMin: 0.05,
+      factorMax: 0.25,
+    },
+    { energyKey: "out", minId: "kwh-out-min", maxId: "kwh-out-max", factorMin: 2.0, factorMax: 5.0 },
+  ];
+
+  // Typische API-Preise je Modellklasse (€ pro Mio. Token, Stand Dezember 2026) –
+  // Preis-Proxy für die Rückrechnung aus „Token-Kosten“
+  // (spec/emissionen-pro-mio-token.md, Abschnitt 3.2)
+  const MODEL_TOKEN_PRICES = {
+    "0.15": { in: 0.1, inCache: 0.025, out: 0.4 },
+    "0.7": { in: 0.55, inCache: 0.14, out: 2.2 },
+    "3.0": { in: 2.5, inCache: 0.63, out: 10.0 },
+    "4.5": { in: 10.0, inCache: 2.5, out: 40.0 },
+  };
+
+  // Arbeitstage je Zeitraum für die Umrechnung der Token-Angaben
+  const PERIOD_DAYS = { week: 5, month: 21 };
+
+  // Wie viele Arbeitstage stecken in einem Zeitraum-Schlüssel?
+  function daysForPeriod(key) {
+    if (key === "week") return PERIOD_DAYS.week;
+    if (key === "month") return PERIOD_DAYS.month;
+    if (key === "year") return Math.max(1, num("workdays"));
+    return 1;
+  }
+
+  // Wie viele Arbeitstage stecken im gewählten Zeitraum?
+  function periodDays() {
+    return daysForPeriod(el.period.value);
+  }
+
+  // Arbeitstage des zuletzt dargestellten Zeitraums (für die Umrechnung)
+  let lastPeriodDays = null;
+
+  // Bei Wechsel des Zeitraums Token-Mengen mitziehen
+  function convertPeriodValues() {
+    const days = periodDays();
+    if (!lastPeriodDays || lastPeriodDays === days) return;
+
+    const factor = days / lastPeriodDays;
+    const scale = (e) => {
+      const v = parseFloat(e.value);
+      if (!Number.isFinite(v) || v === 0) return;
+      e.value = String(Math.round(v * factor * 100) / 100);
+    };
+
+    [el.tokens, el.tokensInCache, el.tokensOut].forEach(scale);
+    el.tokenCostApply.disabled = !(num("token-cost") > 0);
+  }
+
+  const PERIOD_LABELS = { day: "Tag", week: "Woche", month: "Monat", year: "Jahr" };
+
+  function labelForPeriod(key) {
+    return PERIOD_LABELS[key] || "Tag";
+  }
+
+  // Bezeichnung des gewählten Zeitraums
+  function periodLabel() {
+    return labelForPeriod(el.period.value);
+  }
+
+  // Standard-Token-Mix (Verhältnis 2 : 30 : 1) für die Rückrechnung
+  const DEFAULT_TOKEN_MIX = { in: 2, inCache: 30, out: 1 };
+
+  // Quellen je Token-Typ für die Stromverbrauchs-Schätzung
+  // (spec/emissionen-pro-mio-token.md, Abschnitte 3 und 3.1)
+  const TOKEN_SOURCES = {
+    in: {
+      title: "Input (ungecacht) – Stromverbrauch",
+      factor:
+        "Startwert 1,0–2,5 × Bezugswert: Prefill (1,0) plus Cache-Write-Zuschlag. " +
+        "Anthropic berechnet für Cache-Write 1,25 × des Input-Preises, OpenAI bis zu 2,5 ×. " +
+        "Der Bezugswert entspricht dem Verbrauch pro 1 Mio. Input-Token im Prefill.",
+      sources: [
+        {
+          label: "Anthropic: Prompt Caching – Cache-Write kostet 1,25 × des Input-Preises",
+          url: "https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching",
+        },
+        {
+          label: "OpenAI: Prompt Caching – Cache-Write-Zuschlag bis zu 2,5 ×",
+          url: "https://platform.openai.com/docs/guides/prompt-caching",
+        },
+        {
+          label: "Kaplan et al. (2020): Scaling Laws for Neural Language Models – Rechenaufwand ≈ 2 × Parameter pro Token (Prefill)",
+          url: "https://arxiv.org/abs/2001.08361",
+        },
+        {
+          label: "Luccioni, Jernite & Strubell (2024): Power Hungry Processing – Energie pro Inferenz-Aufgabe nach Modellklasse",
+          url: "https://arxiv.org/abs/2311.16863",
+        },
+      ],
+    },
+    inCache: {
+      title: "Cached Input (Cache-Read) – Stromverbrauch",
+      factor:
+        "Startwert 0,05–0,25 × Bezugswert: Cache-Read – der Prefill entfällt weitgehend, " +
+        "nur Cache-Lesen und Aufmerksamkeit bleiben.",
+      sources: [
+        {
+          label: "Anthropic: Prompt Caching – Cache-Read kostet 0,1 × des Input-Preises (teils 0,025–0,05 ×)",
+          url: "https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching",
+        },
+        {
+          label: "OpenAI: Prompt Caching – gecachter Input bis zu 95 % günstiger (≈ 0,05 ×)",
+          url: "https://platform.openai.com/docs/guides/prompt-caching",
+        },
+        {
+          label: "Energy Considerations of LLM Inference (2025) – Prefill-Aufwand bei Kontext-Wiederverwendung",
+          url: "https://arxiv.org/abs/2504.17674",
+        },
+      ],
+    },
+    out: {
+      title: "Output – Stromverbrauch",
+      factor:
+        "Startwert 2,0–5,0 × Bezugswert: Decode ist speichergebunden und " +
+        "verbraucht pro Token deutlich mehr Energie als Prefill.",
+      sources: [
+        {
+          label: "Energy Considerations of LLM Inference (2025) – Decode energieintensiver als Prefill; FLOPs-Schätzungen unterschätzen die reale Energie",
+          url: "https://arxiv.org/abs/2504.17674",
+        },
+        {
+          label: "Energy Scaling of LLM Inference Across Context Lengths (2026) – Energie der Decode-Phase",
+          url: "https://arxiv.org/abs/2608.25096",
+        },
+        {
+          label: "API-Preise als Proxy für das Input/Output-Verhältnis (Output ≈ 4–5 × Input): OpenAI- und Anthropic-Preislisten",
+          url: "https://platform.openai.com/docs/pricing",
+        },
+      ],
+    },
+    messung: {
+      title: "Token-Verbrauch messen",
+      intro:
+        "Token fallen in drei Quellen an: in der Antwort der Modell-API (usage-Felder " +
+        "wie prompt_tokens, completion_tokens und Cache-Treffer), in den Abrechnungs- " +
+        "und Nutzungs-Dashboards der Anbieter oder in Logs eines Gateways bzw. einer " +
+        "Observability-Plattform. Für Coding-Harnesses wie Claude Code oder pi gibt es " +
+        "Tools und Plugins, die diese Logs direkt auswerten. Für belastbare Werte mehrere " +
+        "Tage messen und auf den Zeitraum umrechnen, den Sie oben gewählt haben.",
+      sources: [
+        { group: "Direkt in der Harness" },
+        {
+          label: "pi – Token-Verbrauch und Kosten pro Session im Footer und in /session",
+          url: "https://pi.dev/docs",
+        },
+        {
+          label: "Claude Code – /cost zeigt Kosten und Token-Verbrauch der Session",
+          url: "https://docs.claude.com/en/docs/claude-code/costs",
+        },
+        { group: "Plugins & Dashboards für Coding-Harnesses" },
+        {
+          label:
+            "Token & CO₂ Dashboard (neuland) – selbst gehostetes Dashboard für Claude Code, " +
+            "GitHub Copilot und OpenCode, inkl. CO₂-Schätzung",
+          url: "https://tokendashboard.neuland-bfi.de/",
+        },
+        {
+          label:
+            "ccusage – wertet lokale Logs von Claude Code, Codex, Copilot, OpenCode und " +
+            "Gemini CLI aus (Token und Kosten je Tag, Session, Projekt)",
+          url: "https://github.com/ccusage/ccusage",
+        },
+        {
+          label:
+            "pi-usage-dashboard (@po.dev/pi-usage-dashboard) – lokales Token- und " +
+            "Kosten-Dashboard für pi-Sessions",
+          url: "https://www.npmjs.com/package/@po.dev/pi-usage-dashboard",
+        },
+        { group: "Standards, Gateways & Anbieter-Dashboards" },
+        {
+          label: "OpenTelemetry GenAI Semantic Conventions – Standard-Attribute für Token-Nutzung (gen_ai.usage.*)",
+          url: "https://opentelemetry.io/docs/specs/semconv/gen-ai/",
+        },
+        {
+          label: "Langfuse – Open-Source-LLM-Observability mit Token- und Kostenauswertung",
+          url: "https://langfuse.com/docs",
+        },
+        {
+          label: "LiteLLM – Proxy mit Usage-/Spend-Tracking über viele Anbieter hinweg",
+          url: "https://docs.litellm.ai/docs/proxy/cost_tracking",
+        },
+        {
+          label: "OpenLLMetry (Traceloop) – OpenTelemetry-Instrumentierung für LLM-Apps",
+          url: "https://github.com/traceloop/openllmetry",
+        },
+        {
+          label: "Helicone – Logging und Auswertung von LLM-Anfragen",
+          url: "https://docs.helicone.ai/",
+        },
+        {
+          label: "GitHub Copilot Metrics API – aggregierte Nutzungsdaten für Copilot",
+          url: "https://docs.github.com/en/rest/copilot/copilot-metrics",
+        },
+        {
+          label: "OpenAI Usage Dashboard – Token-Verbrauch je Projekt und Zeitraum",
+          url: "https://platform.openai.com/usage",
+        },
+        {
+          label: "Anthropic Console – Usage- und Cost-Reporting",
+          url: "https://console.anthropic.com/",
+        },
+      ],
+    },
+    bezug: {
+      title: "Bezugswert – Energieverbrauch",
+      intro:
+        "Der Bezugswert ist der Stromverbrauch pro 1 Mio. Input-Token im Prefill " +
+        "(ohne Cache-Effekte) der gewählten Modellklasse bzw. des gewählten Modells. " +
+        "Aus ihm leitet die App über Faktoren die drei Token-Typen ab (Input (ungecacht) " +
+        "1,0–2,5 · Cached Input 0,05–0,25 · Output 2–5). Der Wert lässt sich jederzeit " +
+        "überschreiben – dann rechnet die App mit Ihrer eigenen Annahme.",
+      sources: [
+        {
+          label: "Luccioni, Jernite & Strubell (2024): Power Hungry Processing – Energie pro Inferenz-Aufgabe nach Modellklasse",
+          url: "https://arxiv.org/abs/2311.16863",
+        },
+        {
+          label: "Jegham et al. (2025): How Hungry is AI? – Prompt-Level-Benchmark (Querprüfung: GPT-4o ≈ 0,42 Wh pro Kurzanfrage; Infrastruktur-Effekte bei DeepSeek)",
+          url: "https://arxiv.org/abs/2505.09598",
+        },
+        {
+          label: "Simon P. Couch (2026): Electricity use of AI coding agents – Querprüfung Coding-Agenten (Claude-Code-Session ≈ 41 Wh, Tag ≈ 1.300 Wh)",
+          url: "https://simonpcouch.com/blog/2026-01-20-cc-impact/",
+        },
+        {
+          label: "Zeke Hausfather (2026): The real energy use of agentic AI – Messung von Claude Code (≈ 600× Median-Query; 96 % Cache-Reads)",
+          url: "https://www.theclimatebrink.com/p/the-real-energy-use-of-agentic-ai",
+        },
+        {
+          label: "Kaplan et al. (2020): Scaling Laws for Neural Language Models – Rechenaufwand ≈ 2 × Parameter pro Token",
+          url: "https://arxiv.org/abs/2001.08361",
+        },
+        {
+          label: "Energy Considerations of LLM Inference (2025) – Prefill- und Decode-Energie",
+          url: "https://arxiv.org/abs/2504.17674",
+        },
+      ],
+    },
+    pue: {
+      title: "Rechenzentrums-Overhead (PUE) – Startwert",
+      intro:
+        "PUE (Power Usage Effectiveness) = Verhältnis von Gesamtenergie zu IT-Energie. " +
+        "Der Startwert 1,2 entspricht modernen Hyperscaler-Rechenzentren (≈ 1,1–1,2). " +
+        "Der weltweite Durchschnitt aller Rechenzentren liegt nach Uptime Institute " +
+        "bei ≈ 1,5–1,6 – ältere oder kleinere Standorte liegen also deutlich höher " +
+        "(deshalb Regler bis 2,0). 1,0 = keine Verluste.",
+      sources: [
+        {
+          label: "Google: Data centers – Efficiency (PUE ≈ 1,1)",
+          url: "https://www.google.com/about/datacenters/efficiency/",
+        },
+        {
+          label: "Uptime Institute: Global Data Center Survey – durchschnittlicher PUE ≈ 1,5–1,6",
+          url: "https://uptimeinstitute.com/resources/research-and-reports/uptime-institute-global-data-center-survey-results",
+        },
+        {
+          label: "IEA: Data Centres and Data Transmission Networks – Energiebedarf und Effizienz",
+          url: "https://www.iea.org/energy-system/buildings/data-centres-and-data-transmission-networks",
+        },
+      ],
+    },
+    infraShare: {
+      title: "Anteil Training & Hardware – Startwert",
+      intro:
+        "Der Startwert 30 % ist die Summe zweier Größenordnungen: Training " +
+        "(amortisiert je Inferenz-Token) ≈ 10–15 % und Hardware-Herstellung & " +
+        "Netzwerk („embodied“) ≈ 15 %. Beides sind Schätzungen, keine Messungen – " +
+        "bei großen Modellen mit hohem Trainingsaufwand und geringer Nutzung kann " +
+        "der Anteil deutlich höher liegen, bei stark ausgelasteten Modellen " +
+        "niedriger. 0 % = nur Inferenz.",
+      sources: [
+        {
+          label: "Patterson et al. (2022): The Carbon Footprint of Machine Learning Training Will Plateau, Then Shrink – Training als kleiner Anteil bei häufig genutzten Modellen",
+          url: "https://arxiv.org/abs/2104.10350",
+        },
+        {
+          label: "Luccioni, Jernite & Strubell (2024): Power Hungry Processing – Inferenz dominiert den Betrieb",
+          url: "https://arxiv.org/abs/2311.16863",
+        },
+        {
+          label: "Gupta et al. (2021): Chasing Carbon – embodied Carbon kann 20–50 % der Gesamtemissionen ausmachen",
+          url: "https://arxiv.org/abs/2011.02839",
+        },
+      ],
+    },
+    grid: {
+      title: "Strommix – Netzintensität",
+      intro:
+        "Angegeben ist die durchschnittliche Jahres-Kohlenstoffintensität des " +
+        "Stromnetzes der Region in g CO₂e pro kWh. Sie schwankt stündlich und " +
+        "saisonal; Stundenwerte können deutlich über oder unter dem Jahresmittel liegen. " +
+        "„Grüner Strom“ steht für einen Ökostrom-Vertrag mit ≈ 20 g CO₂e/kWh – das sind " +
+        "die verbleibenden Lebenszyklus-Emissionen der Erzeugungsanlagen (Bau, Wartung), " +
+        "nicht null.",
+      sources: [
+        {
+          label: "Ember: Yearly Electricity Data – Kohlenstoffintensität der Stromnetze nach Land",
+          url: "https://ember-energy.org/data/yearly-electricity-data/",
+        },
+        {
+          label: "IEA: Electricity data & statistics – Stromerzeugung und Emissionsfaktoren",
+          url: "https://www.iea.org/data-and-statistics",
+        },
+        {
+          label: "Umweltbundesamt: CO₂-Rechner – Strommix Deutschland",
+          url: "https://uba.co2-rechner.de/",
+        },
+        {
+          label: "Our World in Data: Carbon intensity of electricity (Auswertung auf Basis Ember-Daten)",
+          url: "https://ourworldindata.org/grapher/carbon-intensity-electricity",
+        },
+      ],
+    },
+  };
+
+  // Netzintensität für das Szenario „Grüner Strom“ (Ökostrom ≈ Norwegen)
+  const GREENEST_CI = 20;
+
+  // Kleinstes vordefiniertes Modell (für das Szenario „Kleineres Modell“)
+  const SMALL_MODEL_KWH = 0.15;
+
+  const fmt = new Intl.NumberFormat("de-DE");
+  const fmt1 = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
+  const fmt2 = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2 });
+
+  const formatNum = (n) => fmt.format(Math.round(n));
+  const format1 = (n) => fmt1.format(n);
+  const format2 = (n) => fmt2.format(n);
+
+  // Ab 1 Mio. kWh in Megawattstunden ausgeben
+  function formatEnergyRange(minKwh, maxKwh) {
+    if (maxKwh >= 1000000) {
+      return format1(minKwh / 1000) + " – " + format1(maxKwh / 1000) + " MWh/Jahr";
+    }
+    return formatNum(minKwh) + " – " + formatNum(maxKwh) + " kWh/Jahr";
+  }
+
+  /* ------------------------------------------------------------------
+   * Werte auslesen
+   * ------------------------------------------------------------------ */
+  function num(id) {
+    const v = parseFloat($(id).value);
+    return Number.isFinite(v) ? v : 0;
+  }
+
+  // Wert der gewählten Modellklasse bzw. des konkreten Modells (null bei „Benutzerdefiniert“)
+  function classKwh() {
+    if (el.model.value === "custom") return null;
+    const v = parseFloat(el.model.value);
+    return Number.isFinite(v) && v > 0 ? v : null;
+  }
+
+  // Das Eingabefeld ist die Quelle der Wahrheit – so ist immer sichtbar,
+  // mit welcher Verbrauchsannahme gerechnet wird.
+  function getModelKwh() {
+    const v = num("custom-kwh");
+    if (v > 0) return v;
+    const cls = classKwh();
+    return cls || 4.5;
+  }
+
+  function getCI() {
+    return parseFloat(el.region.value);
+  }
+
+  // Netzintensität für Training & Hardware (eigener Standort/Lieferkette)
+  function getTrainHwCI() {
+    const v = parseFloat(el.regionTrain.value);
+    return Number.isFinite(v) ? v : 475;
+  }
+
+  const roundKwh = (v) => String(Math.round(v * 10000) / 10000);
+
+  // Startwerte der Stromverbrauchsgrenzen aus der Modellklasse ableiten
+  function applyModelBounds(refKwh) {
+    TOKEN_KWH_BOUNDS.forEach((b) => {
+      $(b.minId).value = roundKwh(refKwh * b.factorMin);
+      $(b.maxId).value = roundKwh(refKwh * b.factorMax);
+    });
+  }
+
+  // Gelesene Grenze; leeres Feld → Faktor-Fallback aus der Modellklasse
+  function readBound(id, fallback) {
+    const raw = $(id).value.trim();
+    if (raw === "") return fallback;
+    const v = parseFloat(raw);
+    if (!Number.isFinite(v)) return fallback;
+    return Math.max(0, v);
+  }
+
+  function readEnergyBounds(refKwh) {
+    const energy = {};
+    TOKEN_KWH_BOUNDS.forEach((b) => {
+      const lo = readBound(b.minId, refKwh * b.factorMin);
+      const hi = readBound(b.maxId, refKwh * b.factorMax);
+      energy[b.energyKey] = { min: Math.min(lo, hi), max: Math.max(lo, hi) };
+    });
+    return energy;
+  }
+
+  function scaleEnergy(energy, factor) {
+    const out = {};
+    Object.keys(energy).forEach((k) => {
+      out[k] = { min: energy[k].min * factor, max: energy[k].max * factor };
+    });
+    return out;
+  }
+
+  function selectedOffsetMethod() {
+    const checked = document.querySelector('input[name="offset-method"]:checked');
+    const key = checked ? checked.value : DEFAULT_OFFSET_KEY;
+    return OFFSET_METHODS.find((m) => m.key === key) || OFFSET_METHODS[0];
+  }
+
+  // Preisgrenzen einer Kompensationsvariante (spec/kompensation.md):
+  // Festpreis → min = max, Marktpreis (Biochar) → 100–200 €/t
+  function offsetPriceBand(method) {
+    const min = Number.isFinite(method.priceMin) ? method.priceMin : method.price;
+    const max = Number.isFinite(method.priceMax) ? method.priceMax : method.price;
+    return { min, max, mid: method.price };
+  }
+
+  function formatPriceBand(method) {
+    const band = offsetPriceBand(method);
+    if (band.max === band.min) return format2(band.min) + " €/t";
+    return (
+      format2(band.min) +
+      " – " +
+      format2(band.max) +
+      " €/t (Mitte ≈ " +
+      format2(band.mid) +
+      " €/t)"
+    );
+  }
+
+  function formatEuroRange(minEuro, maxEuro) {
+    return formatNum(minEuro) + " – " + formatNum(maxEuro) + " €";
+  }
+
+  // Kompakte Variante für die Auswahlliste
+  function formatPriceBandCompact(method) {
+    const band = offsetPriceBand(method);
+    if (band.max === band.min) return format2(band.min) + " €/t";
+    return formatNum(band.min) + " – " + formatNum(band.max) + " €/t";
+  }
+
+  function providerLinks(providers) {
+    return providers
+      .map(
+        (p) =>
+          '<a href="' +
+          p.url +
+          '" target="_blank" rel="noopener noreferrer">' +
+          p.label +
+          "</a>",
+      )
+      .join(" · ");
+  }
+
+  function renderOffsetOptions() {
+    const activeKey = selectedOffsetMethod().key;
+    el.offsetOptions.innerHTML = OFFSET_METHODS.map((m) => {
+      const checked = m.key === activeKey ? " checked" : "";
+      return (
+        '<div class="offset-option">' +
+        '<label class="offset-option-main">' +
+        '<input type="radio" name="offset-method" value="' + m.key + '"' + checked + ' />' +
+        '<span class="offset-option-body">' +
+        '<span class="offset-option-title">' + m.name + "</span>" +
+        '<span class="offset-option-desc">' + m.note + "</span>" +
+        "</span>" +
+        '<span class="offset-option-price">' + formatPriceBandCompact(m) + "</span>" +
+        "</label>" +
+        '<span class="offset-option-provider">Anbieter: ' + providerLinks(m.providers) + "</span>" +
+        "</div>"
+      );
+    }).join("");
+  }
+
+  function modelPriceSet() {
+    if (el.model.value !== "custom") {
+      return MODEL_TOKEN_PRICES[el.model.value] || MODEL_TOKEN_PRICES["4.5"];
+    }
+    // Benutzerdefiniert: Preisannahmen der nächstgelegenen Modellklasse
+    const ref = getModelKwh();
+    const nearest = Object.keys(MODEL_TOKEN_PRICES).reduce((a, b) =>
+      Math.abs(parseFloat(b) - ref) < Math.abs(parseFloat(a) - ref) ? b : a,
+    );
+    return MODEL_TOKEN_PRICES[nearest];
+  }
+
+  // Token-Mengen aus dem Kostenbudget ableiten (Verhältnis 2 : 30 : 1)
+  function applyTokenCost() {
+    const budget = num("token-cost");
+    if (!(budget > 0)) return;
+
+    const p = modelPriceSet();
+    const mix = DEFAULT_TOKEN_MIX;
+    const mixTotal = mix.in + mix.inCache + mix.out;
+    const costPerMio =
+      (mix.in * p.in + mix.inCache * p.inCache + mix.out * p.out) /
+      mixTotal;
+    if (!(costPerMio > 0)) return;
+
+    // Budget gilt für den im Popup gewählten Zeitraum, die Token-Felder für
+    // den Zeitraum im Hauptfenster → entsprechend umrechnen.
+    const costDays = daysForPeriod(el.costPeriod.value);
+    const mainDays = periodDays();
+    const tokensTotal = (budget / costPerMio) * (mainDays / costDays);
+    // Token-Anzahlen mit zwei Nachkommastellen
+    const share = (v) =>
+      String(Math.max(0, Math.round(tokensTotal * (v / mixTotal) * 100) / 100));
+
+    el.tokens.value = share(mix.in);
+    el.tokensInCache.value = share(mix.inCache);
+    el.tokensOut.value = share(mix.out);
+  }
+
+  function readState() {
+    const kwhRef = getModelKwh();
+    // Eingaben gelten für den gewählten Zeitraum → auf einen Tag umrechnen
+    const days = periodDays();
+    return {
+      tokensMio: Math.max(0, num("tokens")) / days,
+      tokensInCacheMio: Math.max(0, num("tokens-cache")) / days,
+      tokensOutMio: Math.max(0, num("tokens-out")) / days,
+      // Eingaben unverändert (pro gewähltem Zeitraum) für die Tabellendarstellung
+      tokensPeriod: {
+        in: Math.max(0, num("tokens")),
+        inCache: Math.max(0, num("tokens-cache")),
+        out: Math.max(0, num("tokens-out")),
+      },
+      daysPerPeriod: days,
+      workdays: Math.max(1, num("workdays")),
+      kwhRef: kwhRef,
+      energy: readEnergyBounds(kwhRef),
+      ci: getCI(),
+      pue: Math.max(1, num("pue-range")),
+      ciTrainHw: getTrainHwCI(),
+      infraShare: Math.max(0, Math.min(1, num("infra-share"))),
+    };
+  }
+
+  /* ------------------------------------------------------------------
+   * Kernberechnung
+   * ------------------------------------------------------------------ */
+  function computeEmissions(s) {
+    const tokensInput = s.tokensMio + s.tokensInCacheMio;
+    const tokensOutput = s.tokensOutMio;
+    const tokensPerDayMio = tokensInput + tokensOutput;
+    const tokensPerYearMio = tokensPerDayMio * s.workdays;
+
+    const pairs = [
+      [s.tokensMio, s.energy.in],
+      [s.tokensInCacheMio, s.energy.inCache],
+      [s.tokensOutMio, s.energy.out],
+    ];
+
+    // Basisenergie der Inferenz (nur PUE, ohne Trainings-/Hardwareanteil)
+    let baseMin = 0;
+    let baseMax = 0;
+    for (const [tokensMio, band] of pairs) {
+      baseMin += tokensMio * band.min;
+      baseMax += tokensMio * band.max;
+    }
+    baseMin *= s.workdays * s.pue;
+    baseMax *= s.workdays * s.pue;
+
+    const infraShare = s.infraShare;
+    const energyMin = baseMin * (1 + infraShare);
+    const energyMax = baseMax * (1 + infraShare);
+
+    // Emissionen: Inferenz mit CI_Inferenz, Training & Hardware mit CI_Training&Hardware
+    const kgMin = (baseMin * s.ci + baseMin * infraShare * s.ciTrainHw) / 1000;
+    const kgMax = (baseMax * s.ci + baseMax * infraShare * s.ciTrainHw) / 1000;
+
+    return {
+      tokensPerYearMio,
+      energyKwh: (energyMin + energyMax) / 2,
+      energyKwhMin: energyMin,
+      energyKwhMax: energyMax,
+      kgMin,
+      kgMax,
+      kgPerYear: (kgMin + kgMax) / 2,
+    };
+  }
+
+  /* ------------------------------------------------------------------
+   * Kompakte Rechenzeile je Token-Typ: Tokens × Verbrauch = kWh/Tag
+   * ------------------------------------------------------------------ */
+  function renderTokenCalcs(s) {
+    const lbl = periodLabel();
+    $("head-consumption").textContent = "Token-Verbrauch pro " + lbl;
+    $("head-amount").textContent = "Anzahl pro " + lbl;
+
+    const rows = [
+      { out: "calc-in", tokens: s.tokensPeriod.in, band: s.energy.in },
+      { out: "calc-in-cache", tokens: s.tokensPeriod.inCache, band: s.energy.inCache },
+      { out: "calc-out", tokens: s.tokensPeriod.out, band: s.energy.out },
+    ];
+    // Kleine Werte mit einer Nachkommastelle, damit nichts auf 0 gerundet wird
+    const nf = (v) => (v > 0 && v < 10 ? format1(v) : formatNum(v));
+
+    rows.forEach((r) => {
+      // Kompakt in einer Zeile: die Rechnung steht schon in der Zeile darüber
+      $(r.out).textContent =
+        nf(r.tokens * r.band.min) + "–" + nf(r.tokens * r.band.max) + " kWh/" + lbl;
+    });
+
+    // Summe über alle Token-Typen
+    let sumMin = 0;
+    let sumMax = 0;
+    rows.forEach((r) => {
+      sumMin += r.tokens * r.band.min;
+      sumMax += r.tokens * r.band.max;
+    });
+    $("calc-sum").textContent = nf(sumMin) + "–" + nf(sumMax) + " kWh/" + lbl;
+
+    // Summe pro Zeitraum × Perioden pro Jahr = Jahresverbrauch (vor PUE und Zuschlag)
+    const periodsPerYear = s.workdays / s.daysPerPeriod;
+    const yearMin = sumMin * periodsPerYear;
+    const yearMax = sumMax * periodsPerYear;
+
+    if (s.daysPerPeriod === s.workdays) {
+      // Zeitraum ist das Jahr – keine Umrechnung nötig
+      $("calc-year").textContent = "= " + formatEnergyRange(yearMin, yearMax);
+    } else {
+      const unitLabel =
+        { 1: "Tage", 5: "Wochen", 21: "Monate" }[s.daysPerPeriod] || "Perioden";
+      // Ganze Zahlen ohne, krumme mit einer Nachkommastelle
+      const periodsText =
+        Math.abs(periodsPerYear - Math.round(periodsPerYear)) < 1e-9
+          ? formatNum(periodsPerYear)
+          : format1(periodsPerYear);
+      $("calc-year").textContent =
+        "× " + periodsText + " " + unitLabel + "/Jahr = " + formatEnergyRange(yearMin, yearMax);
+    }
+  }
+
+  /* ------------------------------------------------------------------
+   * Rendering
+   * ------------------------------------------------------------------ */
+  function render() {
+    const s = readState();
+    const { energyKwhMin, energyKwhMax, kgPerYear, kgMin, kgMax } = computeEmissions(s);
+    const tons = kgPerYear / 1000;
+
+    // Ergebnis-Held
+    $("res-year").textContent = format2(tons);
+
+    // Grenzen von Stromverbrauch und Emissionen (Jahreswerte)
+    const energyRange = formatEnergyRange(energyKwhMin, energyKwhMax);
+    $("res-energy-row").textContent = energyRange;
+    $("infra-energy-row").textContent = energyRange;
+    $("res-emission-row").textContent =
+      format2(kgMin / 1000) + " – " + format2(kgMax / 1000) + " t CO₂e / Jahr";
+
+    const dayKg = s.workdays > 0 ? kgPerYear / s.workdays : 0;
+    const monthKg = dayKg * PERIOD_DAYS.month;
+
+    $("res-day").textContent = format1(dayKg) + " kg";
+    $("res-month").textContent = format1(monthKg) + " kg";
+
+    // Vergleichswerte
+    $("eq-car").textContent = formatNum(kgPerYear / EQUIV.carKm);
+    $("eq-flight").textContent = formatNum(kgPerYear / EQUIV.flightKm);
+    $("eq-laptops").textContent = formatNum(kgPerYear / EQUIV.laptop);
+    $("eq-phones").textContent = formatNum(kgPerYear / EQUIV.phoneCharge);
+    $("eq-burgers").textContent = formatNum(kgPerYear / EQUIV.burger);
+    $("eq-stream").textContent = formatNum(kgPerYear / EQUIV.streamHour);
+
+    // Kompensation – Kosten als Bereich aus Emissions- und Preisunsicherheit
+    const method = selectedOffsetMethod();
+    const priceBand = offsetPriceBand(method);
+    const tonsMin = kgMin / 1000;
+    const tonsMax = kgMax / 1000;
+    const costMin = tonsMin * priceBand.min;
+    const costMax = tonsMax * priceBand.max;
+    $("offset-method-label").textContent = method.name;
+    $("offset-provider-label").innerHTML = "Anbieter: " + providerLinks(method.providers);
+    $("offset-method-note").textContent = method.note;
+    $("offset-price-label").textContent = formatPriceBand(method);
+    $("res-offset").textContent = format1(tons * priceBand.mid) + " €";
+    $("res-offset-row").textContent =
+      "Bereich: " +
+      formatEuroRange(costMin, costMax) +
+      " / Jahr – aus der Unsicherheit von Emissionsmenge (" +
+      format2(tonsMin) +
+      " – " +
+      format2(tonsMax) +
+      " t) und Preis.";
+
+    renderTokenCalcs(s);
+    renderScenarios(s, kgPerYear);
+    lastPeriodDays = periodDays();
+  }
+
+  /* ------------------------------------------------------------------
+   * Reduktionshebel
+   * ------------------------------------------------------------------ */
+  function renderScenarios(s, baseKg) {
+    const base = baseKg / 1000; // Tonnen
+
+    const green = computeEmissions({ ...s, ci: GREENEST_CI }).kgPerYear / 1000;
+    const smallModelEnergy = scaleEnergy(s.energy, SMALL_MODEL_KWH / (s.kwhRef || SMALL_MODEL_KWH));
+    const small = computeEmissions({ ...s, energy: smallModelEnergy }).kgPerYear / 1000;
+    const combined =
+      computeEmissions({
+        ...s,
+        ci: GREENEST_CI,
+        energy: smallModelEnergy,
+      }).kgPerYear / 1000;
+
+    const rows = [
+      { name: "Ist-Zustand", value: base, reduction: false },
+      { name: "Grüner Strom (≈ 20 g/kWh)", value: green, reduction: true },
+      { name: "Kleineres Modell", value: small, reduction: true },
+      { name: "Kombiniert", value: combined, reduction: true },
+    ];
+
+    const max = Math.max(...rows.map((r) => r.value), 1e-6);
+
+    $("scenario-chart").innerHTML = rows
+      .map((r) => {
+        const pct = max > 0 ? (r.value / max) * 100 : 0;
+        const cls = r.reduction ? "is-reduction" : "";
+        return (
+          '<div class="scenario-row">' +
+          '<span class="scenario-name">' + r.name + "</span>" +
+          '<div class="scenario-bar"><div class="scenario-fill ' + cls + '" style="width:' + pct.toFixed(1) + '%"></div></div>' +
+          '<span class="scenario-value">' + format2(r.value) + " t</span>" +
+          "</div>"
+        );
+      })
+      .join("");
+
+    const savingPct = base > 0 ? ((base - combined) / base) * 100 : 0;
+    $("scenario-summary").innerHTML =
+      base > 0
+        ? "Mit beiden Hebeln sinkt der Fußabdruck um <strong>" +
+          format1(savingPct) +
+          " %</strong>."
+        : "Bitte Eingaben prüfen – aktuell ergibt sich kein Ausstoß.";
+  }
+
+  /* ------------------------------------------------------------------
+   * Interaktion
+   * ------------------------------------------------------------------ */
+  function syncRangeOutput(range, output, formatter) {
+    output.textContent = formatter(parseFloat(range.value));
+  }
+
+  /* ------------------------------------------------------------------
+   * Gesamtverzeichnis „Alle Referenzen“
+   * Wird zur Laufzeit aus TOKEN_SOURCES erzeugt – neue Quellen/Keys
+   * erscheinen automatisch, nichts ist separat zu pflegen.
+   * ------------------------------------------------------------------ */
+  const REFERENCES_ORDER = [
+    "bezug",
+    "in",
+    "inCache",
+    "out",
+    "pue",
+    "infraShare",
+    "grid",
+    "messung",
+  ];
+
+  // Kompensationsvarianten als eigene Gruppe (aus OFFSET_METHODS,
+  // spec/kompensation.md) – bleibt automatisch aktuell.
+  function compensationReferences() {
+    return OFFSET_METHODS.map((m) => {
+      const links = m.providers
+        .map(
+          (p) =>
+            '<li><a href="' +
+            p.url +
+            '" target="_blank" rel="noopener noreferrer">' +
+            p.label +
+            "</a></li>"
+        )
+        .join("");
+      return '<li class="src-group">' + m.name + "</li>" + links;
+    }).join("");
+  }
+
+  function openReferences() {
+    const keys = REFERENCES_ORDER.concat(
+      Object.keys(TOKEN_SOURCES).filter((k) => REFERENCES_ORDER.indexOf(k) === -1)
+    );
+    el.referencesList.innerHTML =
+      keys
+        .filter((k) => TOKEN_SOURCES[k] && Array.isArray(TOKEN_SOURCES[k].sources))
+        .map((k) => {
+          const data = TOKEN_SOURCES[k];
+          const items = data.sources
+            .map((src) =>
+              src.group
+                ? '<li class="src-group">' + src.group + "</li>"
+                : '<li><a href="' +
+                  src.url +
+                  '" target="_blank" rel="noopener noreferrer">' +
+                  src.label +
+                  "</a></li>"
+            )
+            .join("");
+          return '<li class="ref-group-title">' + data.title + "</li>" + items;
+        })
+        .join("") +
+      '<li class="ref-group-title">Kompensation</li>' +
+      compensationReferences();
+    showDialog(el.referencesDialog);
+  }
+
+  /* ------------------------------------------------------------------
+   * Quellen-Popup
+   * ------------------------------------------------------------------ */
+  function openSources(key) {
+    const data = TOKEN_SOURCES[key];
+    if (!data) return;
+
+    el.srcTitle.textContent = data.title;
+    // Fußnote nur bei den Verbrauchsannahmen (nicht bei Quellen-/Tool-Listen)
+    el.srcNote.hidden = !data.factor;
+
+    if (data.factor) {
+      const kwhRef = getModelKwh();
+      const selectedOption = el.model.options[el.model.selectedIndex];
+      const modelLabel =
+        (selectedOption && selectedOption.textContent
+          ? selectedOption.textContent.split("–")[0].trim()
+          : "") || "Modell";
+      el.srcRef.textContent =
+        "Bezugswert: " +
+        format2(kwhRef) +
+        " kWh pro 1 Mio. Token (Modell „" +
+        modelLabel +
+        "“ = Stromverbrauch eines Input-Tokens im Prefill)";
+      el.srcRef.hidden = false;
+      el.srcFactor.textContent = data.factor;
+      el.srcFactor.hidden = false;
+    } else {
+      el.srcRef.hidden = true;
+      el.srcFactor.textContent = data.intro || "";
+      el.srcFactor.hidden = !data.intro;
+    }
+    el.srcList.innerHTML = data.sources
+      .map((src) => {
+        // Zwischenüberschrift innerhalb der Liste
+        if (src.group) {
+          return '<li class="src-group">' + src.group + "</li>";
+        }
+        return (
+          '<li><a href="' +
+          src.url +
+          '" target="_blank" rel="noopener noreferrer">' +
+          src.label +
+          "</a></li>"
+        );
+      })
+      .join("");
+
+    if (typeof el.srcDialog.showModal === "function") {
+      el.srcDialog.showModal();
+    } else {
+      el.srcDialog.setAttribute("open", "");
+    }
+  }
+
+  /* ------------------------------------------------------------------
+   * Popup „Token aus API-Kosten berechnen“
+   * ------------------------------------------------------------------ */
+  function openCostDialog() {
+    render();
+    if (typeof el.costDialog.showModal === "function") {
+      el.costDialog.showModal();
+    } else {
+      el.costDialog.setAttribute("open", "");
+    }
+    el.tokenCost.focus();
+  }
+
+  function closeCostDialog() {
+    if (typeof el.costDialog.close === "function") {
+      el.costDialog.close();
+    } else {
+      el.costDialog.removeAttribute("open");
+    }
+  }
+
+  /* ------------------------------------------------------------------
+   * Dialog-Helfer (auch für Browser ohne <dialog>-Unterstützung)
+   * ------------------------------------------------------------------ */
+  function showDialog(dialog, focusEl) {
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+    if (focusEl) focusEl.focus();
+  }
+
+  function hideDialog(dialog) {
+    if (typeof dialog.close === "function") dialog.close();
+    else dialog.removeAttribute("open");
+  }
+
+  function bindSources() {
+    document.querySelectorAll(".help-btn").forEach((btn) => {
+      btn.addEventListener("click", () => openSources(btn.dataset.src));
+    });
+
+    el.srcClose.addEventListener("click", () => el.srcDialog.close());
+
+    // Klick auf den Hintergrund schließt das Popup
+    el.srcDialog.addEventListener("click", (e) => {
+      if (e.target === el.srcDialog) el.srcDialog.close();
+    });
+
+    // Gesamtverzeichnis „Alle Referenzen“
+    el.referencesOpen.addEventListener("click", openReferences);
+    el.referencesClose.addEventListener("click", () => hideDialog(el.referencesDialog));
+    el.referencesDialog.addEventListener("click", (e) => {
+      if (e.target === el.referencesDialog) hideDialog(el.referencesDialog);
+    });
+
+    // Impressum & Datenschutz: im Popup, damit keine externen Verweise nötig sind
+    [
+      [el.imprintOpen, el.imprintDialog, el.imprintClose],
+      [el.privacyOpen, el.privacyDialog, el.privacyClose],
+    ].forEach(([openBtn, dialog, closeBtn]) => {
+      if (!openBtn || !dialog) return;
+      openBtn.addEventListener("click", () => showDialog(dialog));
+      if (closeBtn) closeBtn.addEventListener("click", () => hideDialog(dialog));
+      // Klick auf den Hintergrund schließt das Popup
+      dialog.addEventListener("click", (e) => {
+        if (e.target === dialog) hideDialog(dialog);
+      });
+    });
+  }
+
+  function bind() {
+    ["tokens", "tokens-cache", "tokens-out", "workdays"].forEach((id) => {
+      $(id).addEventListener("input", render);
+    });
+
+    TOKEN_KWH_BOUNDS.forEach((b) => {
+      $(b.minId).addEventListener("input", render);
+      $(b.maxId).addEventListener("input", render);
+    });
+
+    el.period.addEventListener("change", () => {
+      convertPeriodValues();
+      render();
+    });
+
+    // Eingabe aktiviert nur den Button – gerechnet wird erst auf Klick
+    el.tokenCost.addEventListener("input", () => {
+      el.tokenCostApply.disabled = !(num("token-cost") > 0);
+    });
+
+    el.tokenCostApply.addEventListener("click", () => {
+      applyTokenCost();
+      render();
+      closeCostDialog();
+    });
+
+    el.costOpen.addEventListener("click", () => openCostDialog());
+    el.costClose.addEventListener("click", () => closeCostDialog());
+    // Klick auf den Hintergrund schließt das Popup
+    el.costDialog.addEventListener("click", (e) => {
+      if (e.target === el.costDialog) closeCostDialog();
+    });
+
+    el.model.addEventListener("change", () => {
+      const cls = classKwh();
+      if (cls !== null) el.customKwh.value = roundKwh(cls);
+      applyModelBounds(getModelKwh());
+      // Vorbelegung: Rechenzentrumsregion = Herstellerland des gewählten Modells
+      // (nur konkrete Modelle tragen data-region; Modellklassen/Benutzerdefiniert nicht).
+      const selected = el.model.options[el.model.selectedIndex];
+      if (selected && selected.dataset.region) {
+        el.region.value = selected.dataset.region;
+      }
+      // Token-Mengen bleiben unverändert: Ein Modellwechsel ändert nur den
+      // Stromverbrauch pro Token, nicht die Nutzung (sonst würde ein kleineres
+      // Modell bei gleichem Budget mehr Token und damit mehr Energie erzeugen).
+      render();
+    });
+    el.customKwh.addEventListener("input", () => {
+      // Abweichung vom Modellwert → Auswahl auf „Benutzerdefiniert“ stellen
+      const cls = classKwh();
+      if (cls !== null && Math.abs(num("custom-kwh") - cls) > 1e-9) {
+        el.model.value = "custom";
+      }
+      applyModelBounds(getModelKwh());
+      render();
+    });
+
+    el.region.addEventListener("change", render);
+
+    el.pueRange.addEventListener("input", () => {
+      syncRangeOutput(el.pueRange, el.pueValue, (v) => format1(v));
+      render();
+    });
+
+    const pct = (v) => formatNum(v * 100) + " %";
+
+    el.infraShare.addEventListener("input", () => {
+      syncRangeOutput(el.infraShare, el.infraShareValue, pct);
+      render();
+    });
+
+    el.regionTrain.addEventListener("change", render);
+
+    el.offsetOptions.addEventListener("change", (e) => {
+      if (e.target && e.target.name === "offset-method") render();
+    });
+  }
+
+  function init() {
+    applyModelBounds(getModelKwh());
+    syncRangeOutput(el.pueRange, el.pueValue, (v) => format1(v));
+    syncRangeOutput(el.infraShare, el.infraShareValue, (v) => formatNum(v * 100) + " %");
+    renderOffsetOptions();
+    bind();
+    bindSources();
+    render();
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();

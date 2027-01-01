@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description"
+    content="Emissionsrechner für Agentic Coding – CO₂e-Fußabdruck von KI-gestützter Softwareentwicklung abschätzen, reduzieren und kompensieren." />
+  <title>Agentic Coding – Emissionsrechner</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">◐</span>
+      <div>
+        <h1>Agentic Coding · Emissionsrechner</h1>
+        <p class="tagline">CO₂e-Fußabdruck KI-gestützter Softwareentwicklung – abschätzen, reduzieren, kompensieren.</p>
+      </div>
+    </div>
+
+  </header>
+
+  <main class="layout">
+    <!-- ============ EINGABEN ============ -->
+    <section class="inputs" aria-label="Eingaben">
+      <form id="calc-form" autocomplete="off">
+        <!-- Modell & Energie -->
+        <fieldset class="card">
+          <legend>1 · Modell &amp; Energie</legend>
+
+          <div class="field">
+            <label for="model">Modell</label>
+            <select id="model">
+              <optgroup label="Modellklasse">
+                <option value="0.15">Klein – Llama 3.2 3B, Qwen2.5-Coder-7B, Mistral 7B</option>
+                <option value="0.7">Mittel – Llama 3.3 70B, Qwen2.5-Coder-32B, Codestral 22B, DeepSeek-V3</option>
+                <option value="3.0">Groß – GPT-4o, Claude Sonnet, Gemini Pro, Llama 4 Maverick, DeepSeek-R1, DeepSeek-V4</option>
+                <option value="4.5" selected>Frontier / großes MoE – GPT-5, Claude Opus, Gemini Ultra, Llama 4 Behemoth
+                </option>
+              </optgroup>
+              <optgroup label="Konkretes Modell">
+                <option value="4.5" data-region="390">Claude Opus – Frontier</option>
+                <option value="3.0" data-region="390">Claude Sonnet – groß</option>
+                <option value="0.7" data-region="55">Codestral 22B – mittel</option>
+                <option value="3.0" data-region="580">DeepSeek-R1 – groß (Reasoning, lange Outputs)</option>
+                <option value="0.7" data-region="580">DeepSeek-V3 – mittel (MoE, 37 Mrd. aktiv)</option>
+                <option value="3.0" data-region="580">DeepSeek-V4 – groß</option>
+                <option value="3.0" data-region="390">Gemini Pro – groß</option>
+                <option value="4.5" data-region="390">Gemini Ultra – Frontier</option>
+                <option value="3.0" data-region="390">GPT-4o – groß</option>
+                <option value="4.5" data-region="390">GPT-5 – Frontier</option>
+                <option value="0.15" data-region="390">Llama 3.2 3B – klein</option>
+                <option value="0.7" data-region="390">Llama 3.3 70B – mittel</option>
+                <option value="4.5" data-region="390">Llama 4 Behemoth – Frontier</option>
+                <option value="3.0" data-region="390">Llama 4 Maverick – groß</option>
+                <option value="0.15" data-region="55">Mistral 7B – klein</option>
+                <option value="0.15" data-region="580">Qwen2.5-Coder-7B – klein</option>
+                <option value="0.7" data-region="580">Qwen2.5-Coder-32B – mittel</option>
+              </optgroup>
+              <option value="custom">Benutzerdefiniert</option>
+            </select>
+          </div>
+
+          <div class="field" id="custom-model-field">
+            <div class="label-row">
+              <label for="custom-kwh">Energieverbrauch (Bezugswert)</label>
+              <button type="button" class="help-btn" data-src="bezug" aria-label="Was ist der Bezugswert?">?</button>
+            </div>
+            <div class="unit-input">
+              <input type="number" id="custom-kwh" min="0.01" max="50" step="0.1" value="4.5" inputmode="decimal" />
+              <span class="unit">kWh/Mio. Token</span>
+            </div>
+            <small class="hint">Wird aus dem gewählten Modell gesetzt und kann jederzeit überschrieben werden.</small>
+          </div>
+        </fieldset>
+
+        <!-- Nutzung pro Entwickler:in -->
+        <fieldset class="card">
+          <legend>2 · Nutzung pro Entwickler:in</legend>
+
+          <div class="field">
+            <label for="period">Angaben pro</label>
+            <select id="period">
+              <option value="day">Tag</option>
+              <option value="week">Woche</option>
+              <option value="month" selected>Monat</option>
+              <option value="year">Jahr</option>
+            </select>
+            <small class="hint" id="period-hint">Berechnungen mit 5 Arbeitstagen / Woche und 21 Arbeitstagen /
+              Monat</small>
+          </div>
+
+          <div class="subhead-row">
+            <h3 class="subhead" id="head-consumption">Token-Verbrauch</h3>
+            <button type="button" class="help-btn" data-src="messung"
+              aria-label="Tools zur Messung des Token-Verbrauchs anzeigen">?</button>
+            <button type="button" class="btn-secondary subhead-action" id="token-cost-open">Token aus API-Kosten
+              berechnen</button>
+          </div>
+
+          <div class="token-table">
+            <div class="token-head" aria-hidden="true">
+              <span class="head-type">Token-Typ</span>
+              <span class="head-amount" id="head-amount">Anzahl</span>
+              <span class="head-range">Stromverbrauch (kWh/Mio.)</span>
+            </div>
+
+            <div class="token-row" role="group"
+              aria-label="Stromverbrauch von – bis (Input, ungecacht): untere und obere Grenze in kWh pro Mio. Token">
+              <label for="tokens">Input (ungecacht)</label>
+              <input class="input-primary" type="number" id="tokens" min="0" max="100000" step="0.01" value="42"
+                inputmode="decimal" />
+              <span class="unit">Mio.</span>
+              <span class="token-times" aria-hidden="true">×</span>
+              <input type="number" id="kwh-in-min" min="0" max="50" step="0.01" value="4.5" inputmode="decimal"
+                aria-label="Stromverbrauch untere Grenze" />
+              <span class="kwh-range-sep">bis</span>
+              <input type="number" id="kwh-in-max" min="0" max="50" step="0.01" value="11.25" inputmode="decimal"
+                aria-label="Stromverbrauch obere Grenze" />
+              <output class="kwh-result" id="calc-in" for="tokens kwh-in-min kwh-in-max"></output>
+              <button type="button" class="help-btn" data-src="in"
+                aria-label="Quellen für die Stromverbrauchs-Schätzung von Input (ungecacht) anzeigen">?</button>
+            </div>
+
+            <div class="token-row" role="group"
+              aria-label="Stromverbrauch von – bis (Cached Input): untere und obere Grenze in kWh pro Mio. Token">
+              <label for="tokens-cache">Cached Input</label>
+              <input class="input-primary" type="number" id="tokens-cache" min="0" max="100000" step="0.01" value="630"
+                inputmode="decimal" />
+              <span class="unit">Mio.</span>
+              <span class="token-times" aria-hidden="true">×</span>
+              <input type="number" id="kwh-in-cache-min" min="0" max="50" step="0.005" value="0.225" inputmode="decimal"
+                aria-label="Stromverbrauch untere Grenze" />
+              <span class="kwh-range-sep">bis</span>
+              <input type="number" id="kwh-in-cache-max" min="0" max="50" step="0.005" value="1.125" inputmode="decimal"
+                aria-label="Stromverbrauch obere Grenze" />
+              <output class="kwh-result" id="calc-in-cache"
+                for="tokens-cache kwh-in-cache-min kwh-in-cache-max"></output>
+              <button type="button" class="help-btn" data-src="inCache"
+                aria-label="Quellen für die Stromverbrauchs-Schätzung von Cached Input anzeigen">?</button>
+            </div>
+
+            <div class="token-row" role="group"
+              aria-label="Stromverbrauch von – bis (Output): untere und obere Grenze in kWh pro Mio. Token">
+              <label for="tokens-out">Output</label>
+              <input class="input-primary" type="number" id="tokens-out" min="0" max="100000" step="0.01" value="21"
+                inputmode="decimal" />
+              <span class="unit">Mio.</span>
+              <span class="token-times" aria-hidden="true">×</span>
+              <input type="number" id="kwh-out-min" min="0" max="50" step="0.01" value="9" inputmode="decimal"
+                aria-label="Stromverbrauch untere Grenze" />
+              <span class="kwh-range-sep">bis</span>
+              <input type="number" id="kwh-out-max" min="0" max="50" step="0.01" value="22.5" inputmode="decimal"
+                aria-label="Stromverbrauch obere Grenze" />
+              <output class="kwh-result" id="calc-out" for="tokens-out kwh-out-min kwh-out-max"></output>
+              <button type="button" class="help-btn" data-src="out"
+                aria-label="Quellen für die Stromverbrauchs-Schätzung von Output anzeigen">?</button>
+            </div>
+
+            <div class="token-sum">
+              <span class="token-sum-label">Summe Stromverbrauch</span>
+              <output class="token-sum-value" id="calc-sum"></output>
+            </div>
+          </div>
+
+
+
+          <h3 class="subhead" id="head-year">Stromverbrauch pro Jahr</h3>
+
+          <div class="workdays-row">
+            <label for="workdays">Arbeitstage pro Jahr</label>
+            <input type="number" id="workdays" min="1" max="365" step="1" value="220" inputmode="numeric" />
+            <output class="kwh-formula" id="calc-year" for="workdays tokens tokens-cache tokens-out"></output>
+          </div>
+
+          <small class="hint">Jahressumme ohne PUE und Zuschlag.</small>
+        </fieldset>
+
+        <!-- Standort & Infrastruktur -->
+        <fieldset class="card">
+          <legend>3 · Standort &amp; Infrastruktur</legend>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="region">Strommix der Rechenzentrumsregion</label>
+              <button type="button" class="help-btn" data-src="grid"
+                aria-label="Quellen für die Netzintensität des Strommix anzeigen">?</button>
+            </div>
+            <select id="region">
+              <option value="20">Grüner Strom (100 % Ökostrom) – ≈ 20 g CO₂e/kWh</option>
+              <option value="475">Globaler Durchschnitt – ≈ 475 g CO₂e/kWh</option>
+              <option value="250">EU-Durchschnitt – ≈ 250 g CO₂e/kWh</option>
+              <option value="580">China – ≈ 580 g CO₂e/kWh</option>
+              <option value="380">Deutschland – ≈ 380 g CO₂e/kWh</option>
+              <option value="55">Frankreich – ≈ 55 g CO₂e/kWh</option>
+              <option value="240">Großbritannien – ≈ 240 g CO₂e/kWh</option>
+              <option value="650">Indien – ≈ 650 g CO₂e/kWh</option>
+              <option value="20">Norwegen – ≈ 20 g CO₂e/kWh</option>
+              <option value="150">Österreich – ≈ 150 g CO₂e/kWh</option>
+              <option value="650">Polen – ≈ 650 g CO₂e/kWh</option>
+              <option value="25">Schweden – ≈ 25 g CO₂e/kWh</option>
+              <option value="90">Schweiz – ≈ 90 g CO₂e/kWh</option>
+              <option value="390" selected>USA – ≈ 390 g CO₂e/kWh</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="region-train">Strommix Training &amp; Hardware</label>
+              <button type="button" class="help-btn" data-src="grid"
+                aria-label="Quellen für die Netzintensität des Strommix anzeigen">?</button>
+            </div>
+            <select id="region-train">
+              <option value="20">Grüner Strom (100 % Ökostrom) – ≈ 20 g CO₂e/kWh</option>
+              <option value="475" selected>Globaler Durchschnitt – ≈ 475 g CO₂e/kWh</option>
+              <option value="250">EU-Durchschnitt – ≈ 250 g CO₂e/kWh</option>
+              <option value="580">China – ≈ 580 g CO₂e/kWh</option>
+              <option value="380">Deutschland – ≈ 380 g CO₂e/kWh</option>
+              <option value="55">Frankreich – ≈ 55 g CO₂e/kWh</option>
+              <option value="240">Großbritannien – ≈ 240 g CO₂e/kWh</option>
+              <option value="650">Indien – ≈ 650 g CO₂e/kWh</option>
+              <option value="20">Norwegen – ≈ 20 g CO₂e/kWh</option>
+              <option value="150">Österreich – ≈ 150 g CO₂e/kWh</option>
+              <option value="650">Polen – ≈ 650 g CO₂e/kWh</option>
+              <option value="25">Schweden – ≈ 25 g CO₂e/kWh</option>
+              <option value="90">Schweiz – ≈ 90 g CO₂e/kWh</option>
+              <option value="390">USA – ≈ 390 g CO₂e/kWh</option>
+            </select>
+            <small class="hint">Training fand zu einem anderen Zeitpunkt und meist an einem anderen Ort statt – oft in
+              den USA oder Asien. Auch Hardware-Herstellung und Netzwerk hängen an der Lieferkette, nicht an der
+              Rechenzentrumsregion.</small>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="pue-range">Rechenzentrums-Overhead</label>
+              <button type="button" class="help-btn" data-src="pue"
+                aria-label="Herkunft des Startwerts für den Rechenzentrums-Overhead anzeigen">?</button>
+            </div>
+            <div class="range-row">
+              <input type="range" id="pue-range" min="1.0" max="2.0" step="0.05" value="1.2"
+                aria-describedby="pue-value" />
+              <output id="pue-value" for="pue-range">1,2</output>
+            </div>
+            <small class="hint">PUE = <em>Power Usage Effectiveness</em>: Verhältnis von Gesamtenergie zu IT-Energie. Je
+              höher der Wert, desto mehr Overhead durch Kühlung, Umspannung und Nebenanlagen. 1,0 = keine Verluste;
+              typisch sind ≈ 1,1–1,3 bei Hyperscalern und deutlich mehr bei älteren Rechenzentren.</small>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="infra-share">Anteil Training &amp; Hardware</label>
+              <button type="button" class="help-btn" data-src="infraShare"
+                aria-label="Herkunft des Startwerts für den Anteil Training und Hardware anzeigen">?</button>
+            </div>
+            <div class="range-row">
+              <input type="range" id="infra-share" min="0" max="1" step="0.01" value="0.30"
+                aria-describedby="infra-share-value" />
+              <output id="infra-share-value" for="infra-share">30 %</output>
+            </div>
+            <small class="hint">Anteil der Inferenz-Energie, der zusätzlich für Training sowie Hardware-Herstellung und
+              Netzwerk anfällt – bewertet mit dem Strommix Training &amp; Hardware. 0 % = nur Inferenz.</small>
+          </div>
+
+          <div class="infra-result">
+            <span class="infra-result-label">Stromverbrauch pro Jahr</span>
+            <output class="infra-result-value" id="infra-energy-row"
+              for="pue-range infra-share region region-train">–</output>
+          </div>
+        </fieldset>
+
+        <!-- Kompensation -->
+        <fieldset class="card">
+          <legend>4 · Kompensation</legend>
+
+          <div class="field">
+            <span class="field-label">Kompensationsvariante</span>
+            <div id="offset-options" class="offset-options" role="radiogroup" aria-label="Kompensationsvariante"></div>
+            <small class="hint">Preise &amp; Anbieter Stand Dezember 2026. Pflanzenverkohlung: Marktmittelwert, Buchung
+              bei den Anbietern auf Anfrage.</small>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+
+    <!-- ============ ERGEBNISSE ============ -->
+    <section class="results" aria-label="Ergebnisse">
+      <div class="card result-hero">
+        <h2>Ergebnis pro Entwickler:in</h2>
+        <dl class="result-rows">
+          <div class="result-row">
+            <dt>Stromverbrauch</dt>
+            <dd id="res-energy-row">–</dd>
+          </div>
+          <div class="result-row">
+            <dt>Emissionen</dt>
+            <dd id="res-emission-row">–</dd>
+          </div>
+        </dl>
+
+        <div class="big-number">
+          <span id="res-year">–</span>
+          <span class="unit">t CO₂e / Jahr</span>
+        </div>
+
+        <dl class="breakdown">
+          <div>
+            <dt>Pro Arbeitstag</dt>
+            <dd id="res-day">–</dd>
+          </div>
+          <div>
+            <dt>Pro Monat (≈ 21 Arbeitstage)</dt>
+            <dd id="res-month">–</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="card">
+        <h2>Das entspricht etwa …</h2>
+        <ul class="equivalences">
+          <li><span id="eq-car">–</span> km Autofahrt (Benziner)</li>
+          <li><span id="eq-flight">–</span> km Flug (Kurz-/Mittelstrecke, inkl. Klimawirkung)</li>
+          <li><span id="eq-laptops">–</span> Laptops (Herstellung inkl. Lieferkette)</li>
+          <li><span id="eq-phones">–</span> Smartphone-Ladungen</li>
+          <li><span id="eq-burgers">–</span> Rindfleisch-Burger</li>
+          <li><span id="eq-stream">–</span> h Videostreaming</li>
+        </ul>
+      </div>
+
+      <div class="card scenarios">
+        <h2>Reduktionshebel</h2>
+        <p class="hint">Vergleich verschiedener Maßnahmen bei sonst gleichen Eingaben:</p>
+        <div id="scenario-chart" class="scenario-chart" aria-live="polite"></div>
+        <p class="scenario-summary" id="scenario-summary"></p>
+      </div>
+
+      <div class="card">
+        <h2>Kompensation</h2>
+        <p>Gewählt: <strong id="offset-method-label">–</strong></p>
+        <p class="hint" id="offset-provider-label">–</p>
+        <p>Bei einem Preis von <strong id="offset-price-label">–</strong> liegen die Kosten bei:</p>
+        <p class="offset-cost"><span id="res-offset">–</span> / Jahr</p>
+        <p class="hint" id="res-offset-row">–</p>
+        <p class="hint" id="offset-method-note">–</p>
+        <p class="hint">Kompensation ersetzt keine Reduktion – sie ergänzt sie für den unvermeidbaren Rest.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="card methodology">
+    <h2>Methodik &amp; Annahmen</h2>
+    <p>
+      Der Rechner schätzt die <strong>Inferenz-Emissionen</strong> von KI-Coding-Agenten:
+      Energie = Token × Energie pro Token × Infrastruktur-Faktoren; Emissionen = Energie × Netzkohlenstoffintensität.
+      Für jeden Token-Typ (Input (ungecacht), Cached Input, Output) werden eine
+      <strong>untere und eine obere Stromverbrauchsgrenze</strong> verwendet; das Ergebnis ist der Bereich
+      zwischen beiden Grenzen, die angezeigte Zahl deren Mitte.
+      Alle Werte sind Größenordnungen mit erheblichen Unsicherheiten (Modellarchitektur, Batching, Hardware,
+      tatsächlicher Strommix, Trainingsanteil). Auch die <strong>Kompensationskosten</strong> werden als Bereich
+      gerechnet: untere Grenze = kleinste Emissionsmenge × kleinster Preis, obere Grenze = größte
+      Emissionsmenge × größter Preis. Die Ergebnisse dienen der Einordnung und Entscheidungsunterstützung,
+      nicht der CO₂-Bilanzierung nach GHG-Protocol.
+    </p>
+    <p class="hint">
+      Die verwendeten Quellen und die Herleitung der Startwerte stehen direkt bei den
+      Annahmen: Das <strong>?</strong>-Icon neben einer Eingabe öffnet ein Popup mit
+      Begründung, Wertebereich und Literaturverweisen.
+      <button type="button" class="linklike" id="references-open">Alle Referenzen</button>
+    </p>
+    <p class="hint">Keine Server-Komponente – die App rechnet vollständig lokal im Browser und lässt sich offline
+      nutzen.</p>
+    <p>
+      Transparenz zur Entstehung dieser Seite: Sie wurde mit KI-Unterstützung entwickelt –
+      mit pi.dev, mit grünem Strom gehosteten DeepSeek sowie Aleph Alpha Kolibri.
+      Dabei wurden ca. 10 kg CO₂e emittiert.
+    </p>
+  </footer>
+
+  <section class="card supporters" aria-labelledby="supporters-heading">
+    <h2 id="supporters-heading">Unterstützer</h2>
+    <p class="hint">Der Rechner wird von
+      <a href="http://sustain-agility.org" target="_blank" rel="noopener noreferrer">sustain-agility</a>
+      bereitgestellt.
+    </p>
+    <ul class="supporters-list">
+      <li>
+        <a href="http://sustain-agility.org" target="_blank" rel="noopener noreferrer">
+          <img class="logo-tall" src="assets/sustain-agility.jpg"
+            alt="sustain-agility – Verein für Nachhaltigkeit und Agilität" width="800" height="651" loading="lazy" />
+        </a>
+      </li>
+      <li>
+        <a href="http://emendare.de" target="_blank" rel="noopener noreferrer">
+          <img src="assets/emendare.png" alt="Emendare" width="1260" height="490" loading="lazy" />
+        </a>
+      </li>
+      <li>
+        <a href="https://www.it-agile.de/" target="_blank" rel="noopener noreferrer">
+          <img src="assets/it-agile.svg" alt="it-agile GmbH" width="319" height="157" loading="lazy" />
+        </a>
+      </li>
+    </ul>
+  </section>
+
+  <nav class="legal-footer" aria-label="Rechtliches">
+    <button type="button" class="linklike" id="imprint-open">Impressum</button>
+    <span class="sep" aria-hidden="true">·</span>
+    <button type="button" class="linklike" id="privacy-open">Datenschutzhinweise</button>
+    <p class="legal-note">
+      Diese Seite lädt keine externen Ressourcen und setzt selbst keine Cookies.
+    </p>
+  </nav>
+
+  <dialog id="imprint-dialog" class="src-dialog" aria-labelledby="imprint-title">
+    <div class="src-dialog-head">
+      <h3 id="imprint-title">Impressum</h3>
+      <button type="button" class="src-close" id="imprint-close" aria-label="Schließen">✕</button>
+    </div>
+    <div class="legal-body">
+      <p>
+        Sustain-Agility ist ein nicht eingetragener Verein für Nachhaltigkeit und Agilität
+      </p>
+      <p>
+        E-Mail: <a href="mailto:info@sustain-agility.org">info@sustain-agility.org</a><br />
+        Postadresse: sustain-agility Verein, c/o it-agile GmbH, Willy-Brandt-Str. 1, 20457 Hamburg
+      </p>
+      <h4>Vorstand</h4>
+      <ul>
+        <li>Stefan Gertz, Gertz Projektmanagement &amp; Beratung, Bernhard-Ihnen-Str 9b, 21465 Reinbek</li>
+        <li>Stefan Roock, it-agile GmbH, Willy-Brandt-Str. 1, 20457 Hamburg</li>
+        <li>Sabine Canditt, Walter-Schleich-Str. 16, 82223 Eichenau</li>
+        <li>Dr. Johannes Mainusch, kommitment GmbH &amp; Co. KG, Stadtdeich 2-4, 20097 Hamburg</li>
+      </ul>
+    </div>
+  </dialog>
+
+  <dialog id="cost-dialog" class="src-dialog" aria-labelledby="cost-dialog-title">
+    <div class="src-dialog-head">
+      <h3 id="cost-dialog-title">Token aus API-Kosten berechnen</h3>
+      <button type="button" class="src-close" id="cost-close" aria-label="Schließen">✕</button>
+    </div>
+    <p class="src-factor" id="cost-intro">
+      Die App schätzt aus einem Kostenbudget plausible Token-Mengen – nicht aus der Energie,
+      sondern aus <strong>API-Preisen</strong> (Preis-Proxy, kein Messwert). Verwendet wird das
+      Preisgefüge des gewählten Modells und ein cache-lastiger Token-Mix von
+      <strong>2 : 30 : 1</strong> (Input (ungecacht) : Cached Input : Output).
+    </p>
+    <div class="field">
+      <label for="token-cost">API-Kosten</label>
+      <div class="cost-row">
+        <div class="unit-input">
+          <input type="number" id="token-cost" min="0" max="1000000" step="1" inputmode="decimal"
+            placeholder="z. B. 100" />
+          <span class="unit">€ /</span>
+          <select id="cost-period" class="unit-select" aria-label="Zeitraum der API-Kosten">
+            <option value="day">Tag</option>
+            <option value="week">Woche</option>
+            <option value="month" selected>Monat</option>
+            <option value="year">Jahr</option>
+          </select>
+        </div>
+        <button type="button" class="btn-secondary" id="token-cost-apply" disabled>Token-Verbrauch berechnen</button>
+      </div>
+      <small class="hint">Die berechneten Mengen überschreiben die Werte im Formular und bleiben dort editierbar – sie
+        werden auf den Zeitraum im Hauptfenster umgerechnet. Ein späterer Modellwechsel ändert sie nicht mehr.</small>
+      <small class="hint hint-warning"><strong>Abo-Kosten</strong> sind kein guter Indikator für den Token-Verbrauch:
+        Flatrates ändern sich nicht mit der tatsächlichen Nutzung. Verwenden Sie nach Möglichkeit nutzungsbasierte
+        API-Kosten.</small>
+    </div>
+  </dialog>
+
+  <dialog id="privacy-dialog" class="src-dialog" aria-labelledby="privacy-title">
+    <div class="src-dialog-head">
+      <h3 id="privacy-title">Datenschutzerklärung</h3>
+      <button type="button" class="src-close" id="privacy-close" aria-label="Schließen">✕</button>
+    </div>
+    <div class="legal-body">
+      <p><strong>Benennung der verantwortlichen Stelle</strong></p>
+      <p>Die verantwortliche Stelle für die Datenverarbeitung auf dieser Website ist:</p>
+      <p>
+        Sustain-Agility, nicht-eingetragener Verein für Nachhaltigkeit und Agilität
+      </p>
+      <p><strong>Vertreten durch den Vorstand:</strong></p>
+      <ul>
+        <li>Dr. Jürgen Hoffmann, Emendare GmbH &amp; Co KG, Karlstraße 87, 76137 Karlsruhe</li>
+        <li>Stefan Roock, it-agile GmbH, Willy-Brandt-Str. 1, 20457 Hamburg</li>
+        <li>Sabine Canditt, improuv GmbH, Giesinger Bahnhofpl. 9, 81539 München</li>
+        <li>Dr. Johannes Mainusch, kommitment GmbH &amp; Co. KG, Stadtdeich 2-4, 20097 Hamburg</li>
+      </ul>
+      <p>
+        Die verantwortliche Stelle entscheidet allein oder gemeinsam mit anderen über die Zwecke
+        und Mittel der Verarbeitung von personenbezogenen Daten (z.B. Namen, Kontaktdaten o. Ä.).
+      </p>
+
+      <h4>Hinweis zu dieser Anwendung</h4>
+      <p>
+        Diese Anwendung ist eine rein statische Web-Seite ohne Server-Komponente. Es findet keine
+        Datenverarbeitung durch uns statt: keine Cookies, kein Tracking, keine externen
+        Schriftarten oder Skripte und keine Übermittlung Ihrer Eingaben an einen Server.
+      </p>
+      <p>
+        Alle Eingaben (Token-Mengen, Modell- und Energieannahmen, Standort sowie
+        Kompensationswahl) bleiben ausschließlich im Arbeitsspeicher Ihres Browsers. Sie werden
+        nicht gespeichert und nicht übertragen und sind beim Schließen der Seite verloren. Die
+        Seite lässt sich auch vollständig offline nutzen.
+      </p>
+
+      <h4>Widerruf Ihrer Einwilligung zur Datenverarbeitung</h4>
+      <p>
+        Nur mit Ihrer ausdrücklichen Einwilligung sind einige Vorgänge der Datenverarbeitung möglich.
+        Ein Widerruf Ihrer bereits erteilten Einwilligung ist jederzeit möglich. Für den Widerruf
+        genügt eine formlose Mitteilung per E-Mail. Die Rechtmäßigkeit der bis zum Widerruf erfolgten
+        Datenverarbeitung bleibt vom Widerruf unberührt.
+      </p>
+
+      <h4>Recht auf Beschwerde bei der zuständigen Aufsichtsbehörde</h4>
+      <p>
+        Als Betroffener steht Ihnen im Falle eines datenschutzrechtlichen Verstoßes ein
+        Beschwerderecht bei der zuständigen Aufsichtsbehörde zu. Zuständige Aufsichtsbehörde
+        bezüglich datenschutzrechtlicher Fragen ist der Landesdatenschutzbeauftragte des
+        Bundeslandes, in dem sich der Sitz unseres Unternehmens befindet. Der folgende Link stellt
+        eine Liste der Datenschutzbeauftragten sowie deren Kontaktdaten bereit:
+        <a href="https://www.bfdi.bund.de/DE/Infothek/Anschriften_Links/anschriften_links-node.html" target="_blank"
+          rel="noopener noreferrer">bfdi.bund.de</a>.
+      </p>
+
+      <h4>Recht auf Datenübertragbarkeit</h4>
+      <p>
+        Ihnen steht das Recht zu, Daten, die wir auf Grundlage Ihrer Einwilligung oder in Erfüllung
+        eines Vertrags automatisiert verarbeiten, an sich oder an Dritte aushändigen zu lassen. Die
+        Bereitstellung erfolgt in einem maschinenlesbaren Format. Sofern Sie die direkte Übertragung
+        der Daten an einen anderen Verantwortlichen verlangen, erfolgt dies nur, soweit es technisch
+        machbar ist.
+      </p>
+
+      <h4>Recht auf Auskunft, Berichtigung, Sperrung, Löschung</h4>
+      <p>
+        Sie haben jederzeit im Rahmen der geltenden gesetzlichen Bestimmungen das Recht auf
+        unentgeltliche Auskunft über Ihre gespeicherten personenbezogenen Daten, Herkunft der Daten,
+        deren Empfänger und den Zweck der Datenverarbeitung und ggf. ein Recht auf Berichtigung,
+        Sperrung oder Löschung dieser Daten. Diesbezüglich und auch zu weiteren Fragen zum Thema
+        personenbezogene Daten können Sie sich jederzeit über die im Impressum aufgeführten
+        Kontaktmöglichkeiten an uns wenden.
+      </p>
+
+      <h4>SSL- bzw. TLS-Verschlüsselung</h4>
+      <p>
+        Aus Sicherheitsgründen und zum Schutz der Übertragung vertraulicher Inhalte, die Sie an uns
+        als Seitenbetreiber senden, nutzt unsere Website eine SSL-bzw. TLS-Verschlüsselung. Damit
+        sind Daten, die Sie über diese Website übermitteln, für Dritte nicht mitlesbar. Sie erkennen
+        eine verschlüsselte Verbindung an der „https://“ Adresszeile Ihres Browsers und am
+        Schloss-Symbol in der Browserzeile.
+      </p>
+
+      <h4>Server-Log-Dateien</h4>
+      <p>
+        In Server-Log-Dateien erhebt und speichert der Provider der Website automatisch
+        Informationen, die Ihr Browser automatisch an uns übermittelt. Dies sind:
+      </p>
+      <ul>
+        <li>Besuchte Seite auf unserer Domain</li>
+        <li>Datum und Uhrzeit der Serveranfrage</li>
+        <li>Browsertyp und Browserversion</li>
+        <li>Verwendetes Betriebssystem</li>
+        <li>Referrer URL</li>
+        <li>Hostname des zugreifenden Rechners</li>
+        <li>IP-Adresse</li>
+      </ul>
+      <p>
+        Es findet keine Zusammenführung dieser Daten mit anderen Datenquellen statt. Grundlage der
+        Datenverarbeitung bildet Art. 6 Abs. 1 lit. b DSGVO, der die Verarbeitung von Daten zur
+        Erfüllung eines Vertrags oder vorvertraglicher Maßnahmen gestattet.
+      </p>
+    </div>
+  </dialog>
+
+  <dialog id="src-dialog" class="src-dialog" aria-labelledby="src-title">
+    <div class="src-dialog-head">
+      <h3 id="src-title">Quellen</h3>
+      <button type="button" class="src-close" id="src-close" aria-label="Schließen">✕</button>
+    </div>
+    <p class="src-ref" id="src-ref"></p>
+    <p class="src-factor" id="src-factor"></p>
+    <ul class="src-list" id="src-list"></ul>
+    <p class="hint" id="src-note">Alle Werte sind Größenordnungen.</p>
+  </dialog>
+
+  <dialog id="references-dialog" class="src-dialog" aria-labelledby="references-title">
+    <div class="src-dialog-head">
+      <h3 id="references-title">Alle Referenzen</h3>
+      <button type="button" class="src-close" id="references-close" aria-label="Schließen">✕</button>
+    </div>
+    <p class="hint">Alle Quellen und Verweise dieser App, gruppiert nach Thema – wie in den einzelnen ?-Popups.</p>
+    <ul class="src-list" id="references-list"></ul>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
