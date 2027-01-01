@@ -83,21 +83,22 @@
           <div class="field">
             <label for="period">Angaben pro</label>
             <select id="period">
+              <option value="" selected>– Zeitraum wählen –</option>
               <option value="day">Tag</option>
               <option value="week">Woche</option>
-              <option value="month" selected>Monat</option>
+              <option value="month">Monat</option>
               <option value="year">Jahr</option>
             </select>
-            <small class="hint" id="period-hint">Berechnungen mit 5 Arbeitstagen / Woche und 21 Arbeitstagen /
-              Monat</small>
+            <small class="hint" id="period-hint">Bitte zuerst einen Zeitraum wählen – danach sind die
+              Token-Felder freigegeben.</small>
           </div>
 
           <div class="subhead-row">
             <h3 class="subhead" id="head-consumption">Token-Verbrauch</h3>
             <button type="button" class="help-btn" data-src="messung"
               aria-label="Tools zur Messung des Token-Verbrauchs anzeigen">?</button>
-            <button type="button" class="btn-secondary subhead-action" id="token-cost-open">Token aus API-Kosten
-              berechnen</button>
+            <button type="button" class="btn-secondary subhead-action" id="token-cost-open" disabled>Token aus
+              API-Kosten berechnen</button>
           </div>
 
           <div class="token-table">
@@ -110,8 +111,8 @@
             <div class="token-row" role="group"
               aria-label="Stromverbrauch von – bis (Input, ungecacht): untere und obere Grenze in kWh pro Mio. Token">
               <label for="tokens">Input (ungecacht)</label>
-              <input class="input-primary" type="number" id="tokens" min="0" max="100000" step="0.01" value="42"
-                inputmode="decimal" />
+              <input class="input-primary" type="number" id="tokens" min="0" max="100000" step="0.01" inputmode="decimal"
+                disabled />
               <span class="unit">Mio.</span>
               <span class="token-times" aria-hidden="true">×</span>
               <input type="number" id="kwh-in-min" min="0" max="50" step="0.01" value="4.5" inputmode="decimal"
@@ -127,8 +128,8 @@
             <div class="token-row" role="group"
               aria-label="Stromverbrauch von – bis (Cached Input): untere und obere Grenze in kWh pro Mio. Token">
               <label for="tokens-cache">Cached Input</label>
-              <input class="input-primary" type="number" id="tokens-cache" min="0" max="100000" step="0.01" value="630"
-                inputmode="decimal" />
+              <input class="input-primary" type="number" id="tokens-cache" min="0" max="100000" step="0.01" inputmode="decimal"
+                disabled />
               <span class="unit">Mio.</span>
               <span class="token-times" aria-hidden="true">×</span>
               <input type="number" id="kwh-in-cache-min" min="0" max="50" step="0.005" value="0.225" inputmode="decimal"
@@ -145,8 +146,8 @@
             <div class="token-row" role="group"
               aria-label="Stromverbrauch von – bis (Output): untere und obere Grenze in kWh pro Mio. Token">
               <label for="tokens-out">Output</label>
-              <input class="input-primary" type="number" id="tokens-out" min="0" max="100000" step="0.01" value="21"
-                inputmode="decimal" />
+              <input class="input-primary" type="number" id="tokens-out" min="0" max="100000" step="0.01" inputmode="decimal"
+                disabled />
               <span class="unit">Mio.</span>
               <span class="token-times" aria-hidden="true">×</span>
               <input type="number" id="kwh-out-min" min="0" max="50" step="0.01" value="9" inputmode="decimal"
@@ -294,25 +295,33 @@
             <dt>Stromverbrauch</dt>
             <dd id="res-energy-row">–</dd>
           </div>
-          <div class="result-row">
-            <dt>Emissionen</dt>
-            <dd id="res-emission-row">–</dd>
-          </div>
         </dl>
 
+        <p class="big-number-label">Emissionen</p>
         <div class="big-number">
-          <span id="res-year">–</span>
+          <span class="big-number-value" id="res-emission-row">–</span>
           <span class="unit">t CO₂e / Jahr</span>
         </div>
+        <p class="avg-number">
+          <span class="avg-sign">Ø</span>
+          <span class="avg-value" id="res-year">–</span>
+          <span class="unit">t CO₂e / Jahr</span>
+        </p>
 
         <dl class="breakdown">
           <div>
             <dt>Pro Arbeitstag</dt>
-            <dd id="res-day">–</dd>
+            <dd>
+              <span class="breakdown-avg" id="res-day">–</span>
+              <span class="breakdown-range" id="res-day-range">–</span>
+            </dd>
           </div>
           <div>
             <dt>Pro Monat (≈ 21 Arbeitstage)</dt>
-            <dd id="res-month">–</dd>
+            <dd>
+              <span class="breakdown-avg" id="res-month">–</span>
+              <span class="breakdown-range" id="res-month-range">–</span>
+            </dd>
           </div>
         </dl>
       </div>

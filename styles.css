@@ -167,6 +167,15 @@ select.input-primary {
   background: var(--surface-2);
 }
 
+input[type="number"]:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+input[type="number"]:disabled.input-primary {
+  border-color: var(--border);
+}
+
 
 input:focus-visible,
 select:focus-visible {
@@ -717,6 +726,13 @@ output {
   margin: 0.15rem 0 0.35rem;
 }
 
+.big-number-label {
+  margin: 0 0 0.15rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
 .big-number {
   display: flex;
   align-items: baseline;
@@ -725,8 +741,8 @@ output {
   flex-wrap: wrap;
 }
 
-.big-number span:first-child {
-  font-size: 3rem;
+.big-number-value {
+  font-size: 2.3rem;
   font-weight: 800;
   color: var(--primary-strong);
   letter-spacing: -0.03em;
@@ -737,6 +753,29 @@ output {
   font-size: 1rem;
   color: var(--text-muted);
   font-weight: 600;
+}
+
+/* Durchschnitt unter der Spanne – „Ø“ vor der Zahl */
+.avg-number {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+  margin: 0.2rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.avg-number .unit {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.avg-sign {
+  font-weight: 700;
 }
 
 /* Grenzen von Stromverbrauch und Emissionen */
@@ -799,6 +838,18 @@ output {
   font-variant-numeric: tabular-nums;
 }
 
+.breakdown-avg,
+.breakdown-range {
+  display: block;
+}
+
+.breakdown-range {
+  margin-top: 0.1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
 /* Equivalenzen */
 .equivalences {
   list-style: none;
@@ -811,6 +862,7 @@ output {
 
 @media (min-width: 560px) {
   .equivalences { grid-template-columns: 1fr 1fr; }
+  .big-number-value { font-size: 2.7rem; }
 }
 
 .equivalences li {

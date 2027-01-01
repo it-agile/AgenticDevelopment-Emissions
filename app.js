@@ -164,6 +164,11 @@
     return 1;
   }
 
+  // Ist ein Zeitraum gewählt? (Beim Start ist keiner vorausgewählt.)
+  function hasPeriod() {
+    return el.period.value !== "";
+  }
+
   // Wie viele Arbeitstage stecken im gewählten Zeitraum?
   function periodDays() {
     return daysForPeriod(el.period.value);
@@ -172,10 +177,27 @@
   // Arbeitstage des zuletzt dargestellten Zeitraums (für die Umrechnung)
   let lastPeriodDays = null;
 
+  // Ohne gewählten Zeitraum sind die Token-Felder gesperrt und leer
+  function syncPeriodLock() {
+    const locked = !hasPeriod();
+    [el.tokens, el.tokensInCache, el.tokensOut].forEach((input) => {
+      input.disabled = locked;
+      if (locked) input.value = "";
+    });
+    el.costOpen.disabled = locked;
+    el.tokenCostApply.disabled = locked || !(num("token-cost") > 0);
+    const hint = $("period-hint");
+    if (hint) {
+      hint.textContent = locked
+        ? "Bitte zuerst einen Zeitraum wählen – danach sind die Token-Felder freigegeben."
+        : "Berechnungen mit 5 Arbeitstagen / Woche und 21 Arbeitstagen / Monat";
+    }
+  }
+
   // Bei Wechsel des Zeitraums Token-Mengen mitziehen
   function convertPeriodValues() {
     const days = periodDays();
-    if (!lastPeriodDays || lastPeriodDays === days) return;
+    if (!hasPeriod() || !lastPeriodDays || lastPeriodDays === days) return;
 
     const factor = days / lastPeriodDays;
     const scale = (e) => {
@@ -185,18 +207,23 @@
     };
 
     [el.tokens, el.tokensInCache, el.tokensOut].forEach(scale);
-    el.tokenCostApply.disabled = !(num("token-cost") > 0);
+    el.tokenCostApply.disabled = !hasPeriod() || !(num("token-cost") > 0);
   }
 
   const PERIOD_LABELS = { day: "Tag", week: "Woche", month: "Monat", year: "Jahr" };
 
   function labelForPeriod(key) {
-    return PERIOD_LABELS[key] || "Tag";
+    return PERIOD_LABELS[key] || "";
   }
 
   // Bezeichnung des gewählten Zeitraums
   function periodLabel() {
     return labelForPeriod(el.period.value);
+  }
+
+  // Token-Mengen gelten nur mit gewähltem Zeitraum
+  function tokenAmount(id) {
+    return hasPeriod() ? Math.max(0, num(id)) : 0;
   }
 
   // Standard-Token-Mix (Verhältnis 2 : 30 : 1) für die Rückrechnung
@@ -698,6 +725,7 @@
 
   // Token-Mengen aus dem Kostenbudget ableiten (Verhältnis 2 : 30 : 1)
   function applyTokenCost() {
+    if (!hasPeriod()) return;
     const budget = num("token-cost");
     if (!(budget > 0)) return;
 
@@ -728,14 +756,14 @@
     // Eingaben gelten für den gewählten Zeitraum → auf einen Tag umrechnen
     const days = periodDays();
     return {
-      tokensMio: Math.max(0, num("tokens")) / days,
-      tokensInCacheMio: Math.max(0, num("tokens-cache")) / days,
-      tokensOutMio: Math.max(0, num("tokens-out")) / days,
+      tokensMio: tokenAmount("tokens") / days,
+      tokensInCacheMio: tokenAmount("tokens-cache") / days,
+      tokensOutMio: tokenAmount("tokens-out") / days,
       // Eingaben unverändert (pro gewähltem Zeitraum) für die Tabellendarstellung
       tokensPeriod: {
-        in: Math.max(0, num("tokens")),
-        inCache: Math.max(0, num("tokens-cache")),
-        out: Math.max(0, num("tokens-out")),
+        in: tokenAmount("tokens"),
+        inCache: tokenAmount("tokens-cache"),
+        out: tokenAmount("tokens-out"),
       },
       daysPerPeriod: days,
       workdays: Math.max(1, num("workdays")),
@@ -797,14 +825,26 @@
    * ------------------------------------------------------------------ */
   function renderTokenCalcs(s) {
     const lbl = periodLabel();
-    $("head-consumption").textContent = "Token-Verbrauch pro " + lbl;
-    $("head-amount").textContent = "Anzahl pro " + lbl;
-
     const rows = [
       { out: "calc-in", tokens: s.tokensPeriod.in, band: s.energy.in },
       { out: "calc-in-cache", tokens: s.tokensPeriod.inCache, band: s.energy.inCache },
       { out: "calc-out", tokens: s.tokensPeriod.out, band: s.energy.out },
     ];
+
+    // Ohne Zeitraum keine Rechenzeilen – nur Platzhalter
+    if (!hasPeriod()) {
+      $("head-consumption").textContent = "Token-Verbrauch";
+      $("head-amount").textContent = "Anzahl";
+      rows.forEach((r) => {
+        $(r.out).textContent = "–";
+      });
+      $("calc-sum").textContent = "–";
+      $("calc-year").textContent = "–";
+      return;
+    }
+
+    $("head-consumption").textContent = "Token-Verbrauch pro " + lbl;
+    $("head-amount").textContent = "Anzahl pro " + lbl;
     // Kleine Werte mit einer Nachkommastelle, damit nichts auf 0 gerundet wird
     const nf = (v) => (v > 0 && v < 10 ? format1(v) : formatNum(v));
 
@@ -852,7 +892,7 @@
     const { energyKwhMin, energyKwhMax, kgPerYear, kgMin, kgMax } = computeEmissions(s);
     const tons = kgPerYear / 1000;
 
-    // Ergebnis-Held
+    // Ergebnis-Held: Durchschnitt mit „Ø“ vor der Zahl
     $("res-year").textContent = format2(tons);
 
     // Grenzen von Stromverbrauch und Emissionen (Jahreswerte)
@@ -860,13 +900,21 @@
     $("res-energy-row").textContent = energyRange;
     $("infra-energy-row").textContent = energyRange;
     $("res-emission-row").textContent =
-      format2(kgMin / 1000) + " – " + format2(kgMax / 1000) + " t CO₂e / Jahr";
+      format2(kgMin / 1000) + " – " + format2(kgMax / 1000);
 
-    const dayKg = s.workdays > 0 ? kgPerYear / s.workdays : 0;
+    // Pro Arbeitstag / Monat: Durchschnitt („Ø“) und Spanne
+    const perDay = (kg) => (s.workdays > 0 ? kg / s.workdays : 0);
+    const dayKg = perDay(kgPerYear);
+    const dayMin = perDay(kgMin);
+    const dayMax = perDay(kgMax);
     const monthKg = dayKg * PERIOD_DAYS.month;
+    const monthMin = dayMin * PERIOD_DAYS.month;
+    const monthMax = dayMax * PERIOD_DAYS.month;
 
-    $("res-day").textContent = format1(dayKg) + " kg";
-    $("res-month").textContent = format1(monthKg) + " kg";
+    $("res-day").textContent = "Ø " + format1(dayKg) + " kg";
+    $("res-day-range").textContent = format1(dayMin) + " – " + format1(dayMax) + " kg";
+    $("res-month").textContent = "Ø " + format1(monthKg) + " kg";
+    $("res-month-range").textContent = format1(monthMin) + " – " + format1(monthMax) + " kg";
 
     // Vergleichswerte
     $("eq-car").textContent = formatNum(kgPerYear / EQUIV.carKm);
@@ -899,7 +947,7 @@
 
     renderTokenCalcs(s);
     renderScenarios(s, kgPerYear);
-    lastPeriodDays = periodDays();
+    lastPeriodDays = hasPeriod() ? periodDays() : null;
   }
 
   /* ------------------------------------------------------------------
@@ -1178,13 +1226,14 @@
     });
 
     el.period.addEventListener("change", () => {
+      syncPeriodLock();
       convertPeriodValues();
       render();
     });
 
     // Eingabe aktiviert nur den Button – gerechnet wird erst auf Klick
     el.tokenCost.addEventListener("input", () => {
-      el.tokenCostApply.disabled = !(num("token-cost") > 0);
+      el.tokenCostApply.disabled = !hasPeriod() || !(num("token-cost") > 0);
     });
 
     el.tokenCostApply.addEventListener("click", () => {
@@ -1248,6 +1297,7 @@
 
   function init() {
     applyModelBounds(getModelKwh());
+    syncPeriodLock();
     syncRangeOutput(el.pueRange, el.pueValue, (v) => format1(v));
     syncRangeOutput(el.infraShare, el.infraShareValue, (v) => formatNum(v * 100) + " %");
     renderOffsetOptions();
